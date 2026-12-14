@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Биржа кентов — терминал</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Rubik:wght@400;500;700;900&family=Russo+One&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#070b09; --bg2:#0d1411; --panel:#101915; --line:#1d2b24; --line2:#2a3d33;
+  --text:#dce8e1; --dim:#7f948a; --up:#1ee88f; --down:#ff4d5e; --acc:#ffd60a;
+  --mono:'JetBrains Mono',ui-monospace,Consolas,'Courier New',monospace;
+  --head:'Russo One','Rubik','Arial Black',Impact,sans-serif;
+  --body:'Rubik','Segoe UI',Roboto,Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--body);overflow:hidden}
+body{display:flex;flex-direction:column;
+  background:
+   radial-gradient(1200px 600px at 80% -10%, rgba(30,232,143,.07), transparent 60%),
+   repeating-linear-gradient(0deg, rgba(255,255,255,.018) 0 1px, transparent 1px 4px),
+   var(--bg)}
+button{font-family:var(--head);cursor:pointer;border:0}
+.mono{font-family:var(--mono)}
+.up{color:var(--up)} .down{color:var(--down)} .acc{color:var(--acc)} .dim{color:var(--dim)}
+
+/* ── ticker ── */
+#ticker{flex:0 0 auto;height:58px;background:#000;border-bottom:2px solid var(--acc);overflow:hidden;position:relative;display:flex;align-items:center}
+#ticker .lbl{flex:0 0 auto;z-index:2;background:var(--acc);color:#000;font-family:var(--head);font-size:22px;height:100%;display:flex;align-items:center;padding:0 18px;letter-spacing:.04em}
+#ticker .wrap{flex:1;overflow:hidden;height:100%;display:flex;align-items:center}
+#tickTrack{display:flex;white-space:nowrap;animation:tick 32s linear infinite;will-change:transform}
+#tickTrack .grp{display:flex}
+.ti{font-family:var(--mono);font-size:26px;font-weight:700;padding:0 34px;display:flex;gap:12px;align-items:center;border-right:1px solid #1a1a1a}
+.ti .nm{color:#fff;letter-spacing:.05em}
+.ti .sw{width:12px;height:12px;border-radius:3px;display:inline-block}
+@keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* ── layout ── */
+#app{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+.screen{flex:1;min-height:0;display:flex;flex-direction:column}
+.hidden{display:none!important}
+
+/* ── lobby ── */
+.lobby{flex:1;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:3vw;padding:2.4vh 3vw 2vh;min-height:0}
+.lobby-left{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+.logo{font-family:var(--head);font-size:clamp(48px,6.2vw,110px);line-height:.92;text-align:center;letter-spacing:.02em;color:#fff;text-shadow:0 0 30px rgba(255,214,10,.25)}
+.logo b{color:var(--acc);font-weight:400}
+.tagline{font-size:clamp(16px,1.35vw,24px);color:var(--dim);margin:.8vh 0 2vh;text-align:center}
+.qrbox{background:#fff;padding:14px;border-radius:18px;box-shadow:0 0 0 4px var(--acc),0 20px 60px rgba(0,0,0,.6);height:min(44vh,440px);aspect-ratio:1}
+.qrbox img{width:100%;height:100%;display:block;image-rendering:pixelated}
+.url{margin-top:2vh;font-family:var(--mono);font-size:clamp(20px,2vw,36px);font-weight:800;color:var(--acc);text-align:center;word-break:break-all}
+.url small{display:block;font-family:var(--body);font-weight:400;font-size:.55em;color:var(--dim)}
+.lobby-right{display:flex;flex-direction:column;min-height:0;justify-content:center;gap:2vh}
+.h2{font-family:var(--head);font-size:clamp(24px,2.3vw,40px);color:#fff;display:flex;justify-content:space-between;align-items:baseline}
+.h2 .cnt{font-family:var(--mono);color:var(--dim);font-size:.8em}
+.plist{list-style:none;display:flex;flex-direction:column;gap:1.1vh}
+.plist li{display:flex;align-items:center;gap:16px;background:var(--panel);border:1px solid var(--line);border-left:8px solid var(--c);border-radius:12px;padding:1.3vh 18px;font-size:clamp(22px,2vw,36px);font-weight:700}
+.plist li .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plist li .rd{font-size:.6em;color:var(--up);font-family:var(--head)}
+.plist li .kick{background:transparent;color:var(--dim);font-size:22px;padding:4px 10px;border-radius:8px}
+.plist li .kick:hover{background:#2a1215;color:var(--down)}
+.plist .empty{border-left-color:var(--line2);color:var(--dim);font-weight:400;justify-content:center;border-style:dashed}
+.dot{width:14px;height:14px;border-radius:50%;background:#4a5a52;flex:0 0 auto}
+.dot.on{background:var(--up);box-shadow:0 0 10px var(--up)}
+.rounds{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:clamp(18px,1.4vw,24px)}
+.rounds .seg{display:flex;gap:6px}
+.rounds button{font-size:24px;width:56px;height:56px;border-radius:10px;background:var(--panel);color:var(--text);border:1px solid var(--line2)}
+.rounds button.sel{background:var(--acc);color:#000;border-color:var(--acc)}
+.bigbtn{font-size:clamp(28px,2.6vw,46px);padding:2.2vh 30px;border-radius:16px;background:var(--acc);color:#000;letter-spacing:.04em;box-shadow:0 8px 0 #8a7300;transition:transform .08s}
+.bigbtn:active{transform:translateY(4px);box-shadow:0 4px 0 #8a7300}
+.bigbtn[disabled]{background:#2a332e;color:#66756d;box-shadow:0 8px 0 #151b18;cursor:not-allowed}
+.note{color:var(--dim);font-size:clamp(15px,1.15vw,20px)}
+.rules{color:var(--dim);font-size:clamp(14px,1.05vw,18px);line-height:1.45;border-top:1px solid var(--line);padding-top:1.4vh}
+.rules b{color:var(--text)}
+
+/* ── game ── */
+.topbar{flex:0 0 auto;display:flex;align-items:center;gap:24px;padding:1.2vh 2vw;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#0c1410,#08100c)}
+.rnd{font-family:var(--mono);font-size:clamp(18px,1.5vw,28px);color:var(--dim);white-space:nowrap}
+.rnd b{color:#fff}
+.phase{flex:1;font-family:var(--head);font-size:clamp(28px,3vw,54px);color:var(--acc);letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cd{font-family:var(--mono);font-weight:800;font-size:clamp(54px,6vw,104px);line-height:1;color:#fff;min-width:2.6ch;text-align:right;font-variant-numeric:tabular-nums}
+.cd.warn{color:var(--down);animation:pulse .5s ease-in-out infinite alternate}
+@keyframes pulse{to{opacity:.55}}
+.main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);gap:1.4vw;padding:1.6vh 1.6vw}
+.stage{min-height:0;position:relative;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:2.4vh 2.2vw;overflow:hidden}
+.side{min-height:0;display:flex;flex-direction:column;gap:1.4vh}
+.chartbox{flex:1.35;min-height:0;background:var(--panel);border:1px solid var(--line);border-radius:16px;position:relative;overflow:hidden}
+.chartbox .cap{position:absolute;left:16px;top:10px;font-family:var(--mono);color:var(--dim);font-size:16px;letter-spacing:.1em}
+#chart{position:absolute;inset:0;width:100%;height:100%}
+.board{flex:1;min-height:0;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:1.2vh 1vw;overflow:hidden;display:flex;flex-direction:column}
+.board table{width:100%;border-collapse:collapse;font-size:clamp(17px,1.45vw,27px)}
+.board th{font-family:var(--mono);font-weight:500;color:var(--dim);font-size:.6em;text-align:right;padding:0 8px .6vh;letter-spacing:.1em}
+.board th:first-child,.board td:first-child{text-align:left}
+.board td{padding:.55vh 8px;border-top:1px solid var(--line);text-align:right;font-family:var(--mono);font-weight:700;white-space:nowrap}
+.board td.pn{font-family:var(--body);width:55%}
+.board .pnw{display:flex;align-items:center;gap:10px;max-width:20vw}
+.board td.pn span.n{overflow:hidden;text-overflow:ellipsis}
+.board tr.ath td{background:rgba(255,214,10,.07)}
+.sw{width:14px;height:14px;border-radius:4px;flex:0 0 auto;display:inline-block}
+.logline{flex:0 0 auto;font-family:var(--mono);font-size:15px;color:var(--dim);padding:0 1.6vw 1vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:26px}
+
+/* stage content */
+.kick{font-family:var(--mono);color:var(--dim);font-size:clamp(15px,1.2vw,22px);letter-spacing:.14em;text-transform:uppercase}
+.huge{font-family:var(--head);font-size:clamp(56px,7vw,128px);line-height:.95;color:#fff;overflow-wrap:break-word;hyphens:auto}
+.news-title{font-family:var(--head);font-size:clamp(40px,4.6vw,84px);line-height:1;color:#fff;hyphens:auto;margin-top:2vh}
+.news-text{font-size:clamp(24px,2.3vw,42px);line-height:1.2;margin-top:2vh;font-weight:500}
+.news-eff{font-family:var(--mono);font-weight:800;font-size:clamp(44px,4.8vw,86px);margin-top:auto;line-height:1}
+.big{font-family:var(--head);font-size:clamp(32px,3.4vw,62px);line-height:1.05;color:#fff}
+.mid{font-size:clamp(20px,1.7vw,32px);line-height:1.3}
+.quote{font-size:clamp(20px,1.6vw,30px);color:var(--acc);font-style:italic;margin-top:auto;padding-top:1.4vh}
+.target{display:inline-flex;gap:18px;align-items:baseline;margin-top:1.6vh;font-family:var(--mono);font-weight:800;font-size:clamp(28px,3vw,54px);color:var(--acc)}
+.target small{font-family:var(--body);font-weight:500;color:var(--dim);font-size:.5em}
+.chips{display:flex;flex-wrap:wrap;gap:12px;margin-top:2vh}
+.chip{display:flex;align-items:center;gap:10px;padding:10px 18px;border-radius:999px;border:2px solid var(--line2);font-size:clamp(18px,1.5vw,28px);font-weight:700;color:var(--dim)}
+.chip.ok{border-color:var(--up);color:#fff;background:rgba(30,232,143,.1)}
+.chip.off{opacity:.45}
+.chip .ck{font-family:var(--mono)}
+.price-big{font-family:var(--mono);font-weight:800;font-size:clamp(60px,7vw,124px);line-height:1;color:#fff;font-variant-numeric:tabular-nums}
+.giant{font-family:var(--mono);font-weight:800;font-size:clamp(140px,19vw,330px);line-height:.9;color:#fff;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.giant.warn{color:var(--down)}
+.center{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;flex:1}
+.stage .athname{color:var(--c,#fff)}
+.ready{font-family:var(--head);font-size:clamp(90px,13vw,230px);color:var(--acc);text-align:center;line-height:1}
+.bar{height:16px;border-radius:8px;background:#1a2620;overflow:hidden;margin-top:1.4vh;width:100%}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:8px}
+
+/* reveal */
+.drum{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;text-align:center}
+.drum .q{font-family:var(--head);font-size:clamp(120px,15vw,260px);color:var(--acc);animation:shake .09s linear infinite}
+@keyframes shake{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(3px,-2px) rotate(1deg)}50%{transform:translate(-3px,2px) rotate(-1deg)}75%{transform:translate(2px,3px)}}
+.rv-top{display:flex;align-items:flex-end;gap:2vw;flex-wrap:wrap}
+.rv-move{font-family:var(--mono);font-weight:800;font-size:clamp(26px,2.6vw,48px)}
+.verdict{font-family:var(--head);font-size:clamp(38px,4.4vw,80px);line-height:1;margin:1.4vh 0 .6vh;animation:pop .5s cubic-bezier(.2,1.6,.4,1) both}
+.verdict.bad{color:var(--down)} .verdict.good{color:var(--up)} .verdict.acc{color:var(--acc)}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+.vsub{font-size:clamp(18px,1.45vw,26px);color:var(--text)}
+table.trades{width:100%;border-collapse:collapse;margin-top:1.6vh;font-size:clamp(18px,1.6vw,30px)}
+table.trades td,table.trades th{padding:.6vh 10px;border-top:1px solid var(--line);text-align:right;font-family:var(--mono);font-weight:700;white-space:nowrap}
+table.trades th{font-weight:500;color:var(--dim);font-size:.55em;letter-spacing:.1em;border-top:0}
+table.trades td:first-child,table.trades th:first-child{text-align:left;font-family:var(--body)}
+table.trades tr.self td{background:rgba(255,214,10,.09)}
+table.trades tr{animation:rowin .4s both}
+@keyframes rowin{from{opacity:0;transform:translateX(-30px)}}
+.side-tag{font-size:.7em;padding:2px 10px;border-radius:6px;font-family:var(--head)}
+.side-tag.long{background:rgba(30,232,143,.15);color:var(--up)}
+.side-tag.short{background:rgba(255,77,94,.15);color:var(--down)}
+.side-tag.none{color:var(--dim)}
+.xfer{margin-top:1vh;font-size:clamp(16px,1.3vw,24px);color:var(--acc)}
+
+/* news */
+.news-flag{display:inline-block;background:var(--down);color:#fff;font-family:var(--head);font-size:clamp(22px,2vw,36px);padding:6px 18px;border-radius:8px;animation:blink 1s steps(2) infinite;align-self:flex-start}
+@keyframes blink{50%{opacity:.4}}
+
+/* final */
+.final-list{display:flex;flex-direction:column;gap:.8vh;margin-top:1.2vh}
+.frow{display:grid;grid-template-columns:3ch minmax(0,1fr) auto auto;gap:18px;align-items:center;background:#0b120f;border:1px solid var(--line);border-left:8px solid var(--c);border-radius:12px;padding:.6vh 18px;font-size:clamp(20px,1.8vw,34px);font-weight:700;animation:rowin .5s both}
+.final-list.many .frow{padding:.3vh 16px;font-size:clamp(18px,1.45vw,28px)}
+.final-line{font-family:var(--head);font-size:clamp(24px,2.3vw,42px);line-height:1.1;color:var(--acc);margin-top:.4vh;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.frow.win{border-color:var(--acc);box-shadow:0 0 30px rgba(255,214,10,.2)}
+.frow .pl{font-family:var(--mono);color:var(--dim)}
+.frow .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.frow .cash{font-family:var(--mono)}
+.frow .cap{font-family:var(--mono);font-size:.55em;color:var(--dim)}
+.titles{display:grid;grid-template-columns:1fr 1fr;gap:1vh 1vw;margin-top:1.4vh}
+.tcard{background:#0b120f;border:1px solid var(--line2);border-radius:12px;padding:.8vh 1vw;animation:pop .6s both}
+.tcard .tt{font-family:var(--head);color:var(--acc);font-size:clamp(18px,1.6vw,30px)}
+.tcard .who{font-size:clamp(22px,2vw,36px);font-weight:900;margin-top:.3vh}
+.tcard .why{color:var(--dim);font-size:clamp(14px,1.1vw,19px)}
+
+/* controls */
+#ctrl{position:fixed;right:14px;bottom:10px;display:flex;gap:8px;z-index:20;opacity:.55;transition:opacity .2s}
+#ctrl:hover{opacity:1}
+#ctrl button{font-family:var(--body);font-weight:700;font-size:16px;padding:9px 14px;border-radius:10px;background:#16211c;color:var(--text);border:1px solid var(--line2)}
+#ctrl button.armed{background:var(--down);color:#fff}
+#ctrl button.on{background:var(--acc);color:#000}
+.taskbox{margin-top:1.4vh;padding:1.2vh 1.4vw;border:2px solid var(--acc);border-radius:14px;background:rgba(255,212,0,.07);text-align:left}
+.taskbox .tt{font-family:var(--head);font-size:clamp(26px,2.6vw,48px);color:#fff;line-height:1.05}
+.taskbox .tg{font-family:var(--mono);font-weight:800;color:var(--acc);font-size:clamp(22px,2vw,38px);margin-top:.4vh}
+.taskbox .td{font-size:clamp(18px,1.6vw,30px);line-height:1.25;margin-top:.6vh}
+.taskbox .ag-prompt{font-size:clamp(22px,2.2vw,40px)}
+#rules{position:fixed;inset:0;background:rgba(3,6,5,.96);z-index:40;overflow:auto;display:flex;justify-content:center;padding:3vh 3vw}
+#rules.hidden{display:none}
+.rules-box{max-width:1500px;font-size:clamp(18px,1.55vw,30px);line-height:1.35}
+.rules-box h1{font-family:var(--head);color:var(--acc);font-size:clamp(36px,3.4vw,64px);margin:0 0 1vh}
+.rules-box li{margin:1vh 0}
+
+/* overlays */
+.overlay{position:fixed;inset:0;background:rgba(3,6,5,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vh;z-index:30;text-align:center}
+.overlay .big{color:var(--acc)}
+.overlay .row{display:flex;gap:24px}
+.ghost{font-size:clamp(22px,2vw,34px);padding:2vh 28px;border-radius:16px;background:transparent;color:var(--text);border:2px solid var(--line2)}
+
+@media (prefers-reduced-motion: reduce){
+  #tickTrack{animation:none}
+  .cd.warn,.drum .q,.news-flag{animation:none}
+  .verdict,.tcard,.frow,table.trades tr{animation:none}
+}
+</style>
+</head>
+<body>
+<div id="ticker"><div class="lbl">КЕНТ-ИНДЕКС</div><div class="wrap"><div id="tickTrack"></div></div></div>
+<div id="app">
+  <div id="lobbyScr" class="screen"></div>
+  <div id="gameScr" class="screen hidden">
+    <div class="topbar"><div class="rnd" id="rnd"></div><div class="phase" id="phaseLbl"></div><div class="cd" id="cd"></div></div>
+    <div class="main">
+      <div class="stage" id="stage"></div>
+      <div class="side">
+        <div class="chartbox" id="chartbox"><svg id="chart"></svg><div class="cap">ГРАФИК КОТИРОВОК</div></div>
+        <div class="board" id="board"></div>
+      </div>
+    </div>
+    <div class="logline" id="logline"></div>
+  </div>
+</div>
+<div id="ctrl">
+  <button data-act="pause" id="bPause">⏸ Пауза</button>
+  <button data-act="skip" id="bSkip">⏭ Пропустить</button>
+  <button data-act="giveup" id="bGiveup" title="Клавиша C">🏳 Сдался (C)</button>
+  <button data-act="newgame" id="bNew">↺ Новая игра</button>
+  <button data-act="sound" id="bSound">🔊 Звук</button>
+  <button data-act="rules" id="bRules">📖 Правила (R)</button>
+</div>
+<div id="rules" class="hidden" data-act="rules"><div class="rules-box">
+<h1>📖 КАК ИГРАТЬ</h1>
+<ol>
+<li><b>Каждый из вас — акция.</b> У всех на старте 1000 ₽ кэша, акция каждого стоит 100.</li>
+<li><b>Раунд:</b> один кент — <b class="acc">спортсмен</b>. Ему выпадает задание (оно висит на экране).</li>
+<li><b>Торги (30 сек)</b> — все ставят на телефоне на ЕГО акцию:<br>
+  <b class="up">РОСТ ▲</b> — «справится» · <b class="down">ПАДЕНИЕ ▼</b> — «облажается» · <b>ПАС</b> — не играю.<br>
+  Выбираешь, <b>сколько акций</b>: больше акций — больше выигрыш, но и больше проигрыш.<br>
+  Деньги сразу не списываются — после раунда тебе <b>доплачивают или снимают разницу</b> в цене.</li>
+<li><b>Пример:</b> РОСТ × 5 акций по 100. Цена стала 120 → тебе <b class="up">+100 ₽</b>. Стала 80 → <b class="down">−100 ₽</b>. С ПАДЕНИЕМ — наоборот.</li>
+<li><b>Цена акции</b> зависит от результата:
+  не дотянул до цели → <b class="down">падает</b> (ноль → −45%) · ровно цель → <b>±0</b> · перевыполнил → <b class="up">растёт</b> (каждые +10% сверх цели → +8%, максимум +48%).</li>
+<li><b>Спортсмен тоже ставит</b> — даже ПАДЕНИЕ на самого себя, а потом сливается 😏<br>
+  Поэтому после задания все голосуют: <b class="acc">«СЛИЛ!»</b> или «Честно».
+  Поймали, а он реально ставил против себя → его выигрыш делят обвинители, акция −15%.
+  Оклеветали честного → каждый обвинитель платит ему 50 ₽.</li>
+<li>Каждые 2 раунда — <b>новости рынка</b>: случайно двигают цены.</li>
+<li><b>Побеждает тот, у кого в конце больше всего денег.</b></li>
+</ol>
+<div class="mid dim">Закрыть — кнопка «📖 Правила» или клавиша R</div></div></div>
+<div id="overlay" class="overlay hidden"></div>
+
+<script src="/static/content.js"></script>
+<script src="/static/auto.js"></script>
+<script>
+'use strict';
+/* ============================================================
+   Биржа кентов — ВЕДУЩИЙ (вся логика игры + большой экран)
+   Отладка: ?fast=1 (или ?fast=N) — все таймеры быстрее в 10 (N) раз.
+   ============================================================ */
+const QS = new URLSearchParams(location.search);
+const SPEED = QS.has('fast') ? (parseFloat(QS.get('fast')) > 1 ? parseFloat(QS.get('fast')) : 10) : 1;
+const T = s => s * 1000 / SPEED;                 // игровые секунды → реальные мс
+const DUR = { intro: 12, trade: 30, prep: 3, judge: 25, accuse: 15, drum: 3.4, reveal: 24, news: 9 };
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const PALETTE = ['#4cc9f0', '#f15bb5', '#ff9f1c', '#9b8cff', '#00d1b2', '#f4f1de'];
+const MAX_PLAYERS = 6, START_CASH = 1000, START_PRICE = 100;
+const SAVE_KEY = 'bk_host_game_v1';
+
+/* ---------- контент (с фолбэком) ---------- */
+const FALLBACK = {
+  challenges: [
+    { id:'pullups', title:'Подтягивания', kind:'reps', target:8, unit:'раз', duration:60, judged:'value', desc:'Подбородок выше перекладины, без раскачки', weight:3 },
+    { id:'pullups_rev', title:'Подтягивания обратным хватом', kind:'reps', target:8, unit:'раз', duration:60, judged:'value', desc:'Ладони к себе, полная амплитуда', weight:3 },
+    { id:'hang', title:'Вис на турнике', kind:'time', target:45, unit:'сек', duration:120, judged:'giveup', desc:'Висим сколько сможем', weight:2 },
+    { id:'pushups', title:'Отжимания', kind:'reps', target:25, unit:'раз', duration:60, judged:'value', desc:'Грудь почти касается пола, корпус ровный', weight:3 },
+    { id:'pushups_fist', title:'Отжимания на кулаках', kind:'reps', target:15, unit:'раз', duration:60, judged:'value', desc:'Только на кулаках', weight:3 },
+    { id:'squats', title:'Приседания', kind:'reps', target:30, unit:'раз', duration:45, judged:'value', desc:'Бедро до параллели', weight:2 },
+    { id:'plank', title:'Планка', kind:'time', target:60, unit:'сек', duration:150, judged:'giveup', desc:'Тело в струну, не провисать', weight:2 },
+    { id:'capitals', title:'Назови столицы', kind:'count', target:10, unit:'ответов', duration:30, judged:'value', desc:'Столицы стран за 30 секунд', weight:1 }
+  ],
+  news: [
+    { title:'Банановый кризис', text:'Рынок в панике. Все акции −10%.', effect:{ type:'all', mult:0.9 } },
+    { title:'Инсайд из качалки', text:'Один кент тайно качается. Его акция +15%.', effect:{ type:'random', mult:1.15 } },
+    { title:'Пузырь лопнул', text:'Лидер перегрет. Самая дорогая акция −15%.', effect:{ type:'leader', mult:0.85 } },
+    { title:'Поддержка аутсайдера', text:'Самая дешёвая акция +20%.', effect:{ type:'loser', mult:1.2 } }
+  ],
+  lines: {
+    intro:['На арену выходит {name}!'], tradeOpen:['Торги открыты! Верите в {name}?'], perform:['ПОГНАЛИ! {name}, вперёд!'],
+    dumpCaught:['{name} пойман за руку!'], falseAccuse:['{name} чист, а вы — клеветники.'], perfectCrime:['{name} слился и никто не заметил…'],
+    bigWin:['{name} поднял кэша!'], bigLoss:['{name} в минусе. Бывает.'], final:['{name} — король биржи!']
+  },
+  titles: { wolf:'Волк с Уолл-стрит', dumper:'Сливщик года', iron:'Железный', sucker:'Лох-инвестор' }
+};
+function content() {
+  const c = window.BK_CONTENT || {};
+  const lines = {};
+  for (const k of Object.keys(FALLBACK.lines)) {
+    const a = c.lines && Array.isArray(c.lines[k]) ? c.lines[k].filter(s => typeof s === 'string' && s) : [];
+    lines[k] = a.length ? a : FALLBACK.lines[k];
+  }
+  const ch = Array.isArray(c.challenges) ? c.challenges.map(normChallenge).filter(Boolean) : [];
+  const nw = Array.isArray(c.news) ? c.news.filter(n => n && n.title && n.effect && isFinite(+n.effect.mult)) : [];
+  return {
+    challenges: ch.length ? ch : FALLBACK.challenges.map(normChallenge),
+    news: nw.length ? nw : FALLBACK.news,
+    lines, titles: Object.assign({}, FALLBACK.titles, c.titles || {})
+  };
+}
+function normChallenge(c) {
+  if (!c || !c.title) return null;
+  const kind = ['reps', 'time', 'count'].includes(c.kind) ? c.kind : 'reps';
+  const target = Math.max(1, +c.target || 1);
+  const duration = Math.max(5, +c.duration || 60);
+  return { id: String(c.id || c.title), title: String(c.title), kind, target, duration,
+    unit: c.unit || (kind === 'time' ? 'сек' : kind === 'count' ? 'ответов' : 'раз'),
+    desc: String(c.desc || ''), judged: kind === 'time' ? 'giveup' : 'value',
+    weight: Math.min(5, Math.max(1, +c.weight || 1)), tags: Array.isArray(c.tags) ? c.tags : [],
+    auto: c.auto && window.BK_AUTO ? c.auto : null, prompt: c.prompt || null, secret: c.secret || null };
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+function line(key, vars = {}) {
+  let s = pick(content().lines[key]);
+  return s.replace(/\{name\}/g, vars.name ?? '').replace(/\{target\}/g, vars.target ?? '').replace(/\{value\}/g, vars.value ?? '');
+}
+
+/* ---------- утилиты ---------- */
+const r1 = x => Math.round(x * 10) / 10;
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const fmt = x => (Math.round(x * 10) / 10).toFixed(1);
+const money = x => { const v = Math.round(x); return (v < 0 ? '−' : '') + Math.abs(v).toLocaleString('ru-RU'); };
+const sgn = x => (x > 0 ? '+' : x < 0 ? '−' : '±') + fmt(Math.abs(x));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const now = () => Date.now();
+
+/* ---------- состояние ---------- */
+let G = freshGame([], 3);
+const online = new Set();         // id телефонов на связи
+const spectators = new Set();     // чужие id во время игры
+let booting = true;               // пока выбор «Продолжить игру?» — действия не принимаем
+let phoneUrl = '';
+
+function freshGame(players, circles) {
+  return { v: 1, phase: 'lobby', round: 0, rounds: 0, circles: circles || 3, deadline: null,
+    players, order: [], athleteId: null, challenge: null, trades: {}, judges: {}, votes: {},
+    value: null, result: null, news: null, log: [], winnerIds: [], titles: null, recent: [], game: null, secret: '',
+    paused: false, pausedAt: 0, performStart: null, revealAt: null, newsAt: null, phaseStart: now(), introLine: '' };
+}
+const P = id => G.players.find(p => p.id === id);
+const ath = () => P(G.athleteId);
+const judgesOf = () => G.players.filter(p => p.id !== G.athleteId);
+function log(s) { G.log.push(s); if (G.log.length > 8) G.log = G.log.slice(-8); }
+function resetPlayer(p) { p.price = START_PRICE; p.history = [START_PRICE]; p.cash = START_CASH; p.ready = false; p.st = { perfs: [], selfShort: 0, pnl: 0 }; }
+function pushHistory() { for (const p of G.players) p.history.push(p.price); }
+function unitStr(c, v) { return (v ?? c.target) + ' ' + c.unit; }
+
+/* ---------- фазы ---------- */
+function setPhase(ph, sec) {
+  G.phase = ph; G.phaseStart = now();
+  G.deadline = sec == null ? null : now() + T(sec);
+  changed();
+}
+function canStart() { return G.players.length >= 2; }
+function startGame() {
+  if (!canStart()) return;
+  for (const p of G.players) resetPlayer(p);
+  G.order = shuffle(G.players.map(p => p.id));
+  G.rounds = clamp(G.circles, 1, 5) * G.players.length;
+  G.round = 0; G.log = []; G.recent = []; G.winnerIds = []; G.titles = null; G.paused = false;
+  log('Торги открыты! Кенты на бирже: ' + G.players.map(p => p.name).join(', '));
+  SFX.gong();
+  nextRound();
+}
+function pickChallenge() {
+  const all = content().challenges;
+  let pool = all.filter(c => !G.recent.includes(c.id));
+  if (!pool.length) pool = all;
+  const tot = pool.reduce((s, c) => s + c.weight, 0);
+  let x = Math.random() * tot;
+  for (const c of pool) { x -= c.weight; if (x <= 0) return c; }
+  return pool[pool.length - 1];
+}
+function nextRound() {
+  G.round++;
+  if (G.round > G.rounds) return goFinal();
+  const ids = G.order.filter(id => P(id));
+  G.athleteId = ids[(G.round - 1) % ids.length];
+  const c = pickChallenge();
+  const others = G.players.filter(p => p.id !== G.athleteId).map(p => p.name);
+  G.challenge = { id: c.id, title: c.title, kind: c.kind, target: c.target, unit: c.unit, desc: c.desc, duration: c.duration, judged: c.judged,
+    auto: !!c.auto, prompt: c.prompt && window.BK_AUTO ? BK_AUTO.prompt(c.prompt, others) : '' };
+  G.secret = c.secret && window.BK_AUTO ? BK_AUTO.prompt(c.secret, others) : '';
+  G.game = c.auto ? BK_AUTO.setup(c.auto) : null;
+  G.recent.push(c.id); G.recent = G.recent.slice(-Math.min(6, Math.floor(content().challenges.length / 2)));
+  G.trades = {}; G.judges = {}; G.votes = {}; G.value = null; G.result = null; G.news = null;
+  G.performStart = null; G.revealAt = null;
+  G.introLine = line('intro', { name: ath().name, target: unitStr(c) });
+  log(`Раунд ${G.round}: ${ath().name} — ${c.title}`);
+  SFX.whoosh();
+  setPhase('intro', DUR.intro);
+}
+function goTrade() { G.tradeLine = line('tradeOpen', { name: ath().name }); SFX.gong(); setPhase('trade', DUR.trade); }
+function goPerform() {
+  const n = Object.values(G.trades).filter(t => t.side !== 'none' && t.qty > 0).length;
+  log(`Торги закрыты: позиций — ${n}`);
+  G.performLine = line('perform', { name: ath().name, target: unitStr(G.challenge) });
+  setPhase('perform', DUR.prep + G.challenge.duration);
+  G.performStart = now() + T(DUR.prep);
+  if (G.game) BK_AUTO.start(G.game, G.performStart);
+  SFX.bell(); changed();
+}
+function goJudge() { setPhase('judge', DUR.judge); SFX.bell(); }
+function judgeAvg() {
+  const vals = judgesOf().map(p => G.judges[p.id]).filter(v => v != null);
+  return vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null;
+}
+function goAccuse(value) {
+  G.value = value;
+  log(`${ath().name}: результат ${value} ${G.challenge.unit} (цель ${G.challenge.target})`);
+  setPhase('accuse', DUR.accuse); SFX.bell();
+}
+function finishTimeChallenge(byId) {
+  const elapsed = clamp(((G.paused ? G.pausedAt : now()) - G.performStart) * SPEED / 1000, 0, G.challenge.duration);
+  if (G.paused) { G.paused = false; }
+  if (byId && P(byId)) log(`${P(byId).name} зафиксировал «сдался!»`);
+  goAccuse(Math.round(elapsed));
+}
+
+function goReveal() {
+  const a = ath(), c = G.challenge, old = a.price;
+  const value = G.value ?? 0;
+  const perf = c.target > 0 ? value / c.target : 0;
+  // безубыточность ровно на цели: 0% → ×0.55, 100% → ×1.00, 160%+ → ×1.48
+  const m = perf < 1 ? 0.55 + 0.45 * perf : 1 + 0.8 * (Math.min(perf, 1.6) - 1);
+  const judges = judgesOf();
+  const accusers = judges.filter(p => G.votes[p.id] === 'dump').map(p => p.id);
+  const need = Math.max(1, Math.ceil(judges.length / 2));
+  const caught = accusers.length >= need;
+  const at = G.trades[a.id];
+  const selfShort = !!(at && at.side === 'short' && at.qty > 0);
+  let np = r1(old * m);
+  if (caught && selfShort) np = r1(np * 0.85);
+  np = Math.max(1, np);
+  G.pre = Object.fromEntries(G.players.map(p => [p.id, { price: p.price, cash: p.cash }]));  // для барабанной дроби на экране
+  const pnlOf = t => !t || t.side === 'none' || !t.qty ? 0 : r1(t.side === 'long' ? t.qty * (np - old) : t.qty * (old - np));
+  const trades = judges.map(p => { const t = G.trades[p.id]; const pnl = pnlOf(t);
+    return { id: p.id, side: t ? t.side : 'none', qty: t ? t.qty : 0, pnl }; });
+  const self = at ? { side: at.side, qty: at.qty, pnl: pnlOf(at), confiscated: 0 } : null;
+  for (const t of trades) { const p = P(t.id); p.cash = r1(p.cash + t.pnl); p.st.pnl += t.pnl; }
+  if (self) { a.cash = r1(a.cash + self.pnl); a.st.pnl += self.pnl; }
+  const transfers = [];
+  let verdictText, verdictSub, tone;
+  if (caught && selfShort) {
+    const conf = Math.max(0, self.pnl);
+    self.confiscated = conf;
+    if (conf > 0) {
+      a.cash = r1(a.cash - conf);
+      const share = r1(conf / accusers.length);
+      for (const id of accusers) { P(id).cash = r1(P(id).cash + share); transfers.push({ from: a.id, to: id, amount: share, why: 'конфискация' }); }
+    }
+    verdictText = 'ПОЙМАН НА СЛИВЕ!'; tone = 'bad';
+    verdictSub = line('dumpCaught', { name: a.name, value });
+    SFX.wah();
+  } else if (caught) {
+    for (const id of accusers) { P(id).cash = r1(P(id).cash - 50); a.cash = r1(a.cash + 50); transfers.push({ from: id, to: a.id, amount: 50, why: 'ложное обвинение' }); }
+    verdictText = 'Оклеветали честного!'; tone = 'acc';
+    verdictSub = line('falseAccuse', { name: a.name });
+    SFX.wah();
+  } else if (selfShort && self.pnl > 0) {
+    verdictText = 'Идеальное преступление…'; tone = 'acc';
+    verdictSub = line('perfectCrime', { name: a.name, value });
+    SFX.sneaky();
+  } else {
+    const all = trades.concat(self ? [{ id: a.id, pnl: self.pnl - self.confiscated }] : []);
+    const best = all.slice().sort((x, y) => y.pnl - x.pnl)[0];
+    const worst = all.slice().sort((x, y) => x.pnl - y.pnl)[0];
+    if (perf > 1) { verdictText = 'АКЦИЯ ВЗЛЕТАЕТ!'; tone = 'good'; SFX.fanfare(); }
+    else if (perf === 1) { verdictText = 'Ровно в цель — цена на месте'; tone = 'acc'; SFX.fanfare(true); }
+    else if (perf >= 0.75) { verdictText = 'Почти дотянул — минус'; tone = 'acc'; SFX.wah(); }
+    else { verdictText = 'ОБВАЛ КОТИРОВОК!'; tone = 'bad'; SFX.wah(); }
+    if (best && best.pnl > 0 && (!worst || best.pnl >= -worst.pnl)) verdictSub = line('bigWin', { name: P(best.id).name, value });
+    else if (worst && worst.pnl < 0) verdictSub = line('bigLoss', { name: P(worst.id).name, value });
+    else verdictSub = 'Рынок пожал плечами.';
+  }
+  a.st.perfs.push(perf);
+  if (selfShort) a.st.selfShort += self.pnl - self.confiscated;
+  a.price = np;
+  pushHistory();
+  G.result = { value, target: c.target, unit: c.unit, perf: r1(perf * 100) / 100, mult: Math.round(m * 1000) / 1000,
+    oldPrice: old, newPrice: np, dumpCaught: caught ? selfShort : null, accusedBy: accusers,
+    trades, athleteSelf: self, transfers, verdictText, verdictSub, tone, athleteId: a.id };
+  log(`${a.name}: ${fmt(old)} → ${fmt(np)}. ${verdictText}`);
+  setPhase('reveal', DUR.drum + DUR.reveal);
+  G.revealAt = now() + T(DUR.drum);
+  SFX.drum(T(DUR.drum) / 1000);
+  changed();
+}
+function afterReveal() {
+  if (G.round % 2 === 0 && G.round < G.rounds) goNews(); else nextRound();
+}
+function goNews() {
+  const n = pick(content().news);
+  const mult = +n.effect.mult, type = n.effect.type || 'all';
+  let target = null;
+  const ps = G.players;
+  if (type === 'random') target = pick(ps);
+  else if (type === 'leader') target = ps.slice().sort((a, b) => b.price - a.price)[0];
+  else if (type === 'loser') target = ps.slice().sort((a, b) => a.price - b.price)[0];
+  if (target) target.price = Math.max(1, r1(target.price * mult));
+  else for (const p of ps) p.price = Math.max(1, r1(p.price * mult));
+  pushHistory();
+  const nm = target ? target.name : '';
+  const fill = s => String(s || '').replace(/\{name\}/g, nm).replace(/\{target\}/g, nm).replace(/\{value\}/g, '');
+  G.news = { title: fill(n.title), text: fill(n.text), effect: target ? { type, playerId: target.id, mult } : { type: 'all', all: mult, mult } };
+  log(`НОВОСТИ: ${G.news.title}${target ? ' → ' + target.name : ''} ×${mult}`);
+  SFX.news();
+  setPhase('news', DUR.news);
+}
+function goFinal() {
+  const ps = G.players, C = content().titles;
+  const byCash = ps.slice().sort((a, b) => b.cash - a.cash);
+  const top = byCash[0].cash;
+  G.winnerIds = ps.filter(p => p.cash === top).map(p => p.id);
+  const titles = [];
+  titles.push({ key: 'wolf', title: C.wolf, playerId: byCash[0].id, note: 'Больше всех кэша: ' + money(byCash[0].cash) });
+  const dumpers = ps.filter(p => p.st.selfShort > 0).sort((a, b) => b.st.selfShort - a.st.selfShort);
+  titles.push(dumpers.length ? { key: 'dumper', title: C.dumper, playerId: dumpers[0].id, note: 'Заработал на шорте себя: +' + money(dumpers[0].st.selfShort) }
+    : { key: 'dumper', title: C.dumper, playerId: null, note: 'Никто не нажился на сливе. Подозрительно честные кенты.' });
+  const avg = p => p.st.perfs.length ? p.st.perfs.reduce((a, b) => a + b, 0) / p.st.perfs.length : -1;
+  const iron = ps.slice().sort((a, b) => avg(b) - avg(a))[0];
+  titles.push({ key: 'iron', title: C.iron, playerId: iron.id, note: 'Средний результат: ' + Math.round(Math.max(0, avg(iron)) * 100) + '% от цели' });
+  const sucker = byCash[byCash.length - 1];
+  titles.push({ key: 'sucker', title: C.sucker, playerId: sucker.id, note: 'Меньше всех кэша: ' + money(sucker.cash) });
+  for (const x of titles) x.id = x.playerId;
+  G.titles = titles;
+  G.finalLine = line('final', { name: byCash[0].name });
+  G.athleteId = null; G.challenge = null; G.result = null; G.news = null;
+  log('Торги окончены! Победитель: ' + G.winnerIds.map(id => P(id).name).join(', '));
+  SFX.fanfare(); setTimeout(() => SFX.fanfare(), 900);
+  setPhase('final', null);
+}
+function toLobby() {
+  const ps = G.players; for (const p of ps) resetPlayer(p);
+  G = freshGame(ps, G.circles);
+  spectators.clear();
+  changed();
+}
+
+/* таймаут фазы (или «Пропустить» с ПК) */
+function advance(manual) {
+  switch (G.phase) {
+    case 'intro': return goTrade();
+    case 'trade': return goPerform();
+    case 'perform':
+      if (G.challenge.kind === 'time') return finishTimeChallenge(null);
+      if (G.game) return goAccuse(BK_AUTO.value(G.game));
+      if (judgeAvg() != null) return goAccuse(judgeAvg());   // счётчики судей пришли сами — вводить не надо
+      return goJudge();
+    case 'judge': {
+      const v = judgeAvg();
+      if (v != null) return goAccuse(v);
+      if (manual) return goAccuse(0);
+      G.deadline = null; log('Судьи молчат… На ПК «Пропустить» = результат 0'); return changed();
+    }
+    case 'accuse': return goReveal();
+    case 'reveal': return afterReveal();
+    case 'news': return nextRound();
+  }
+}
+
+/* ---------- действия телефонов ---------- */
+function onAction(id, d) {
+  if (booting || !d || typeof d !== 'object') return;
+  const p = P(id);
+  const a = d.a;
+  if (a === 'join') {
+    const name = String(d.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 16);
+    if (p) { if (name) p.name = name; online.add(id); return changed(); }
+    if (G.phase !== 'lobby') { spectators.add(id); return changed(); }
+    if (G.players.length >= MAX_PLAYERS) { spectators.add(id); return changed(); }
+    const used = G.players.map(x => x.color);
+    const np = { id, name: name || 'Кент ' + (G.players.length + 1), color: PALETTE.find(c => !used.includes(c)) || PALETTE[G.players.length % 6], online: true };
+    resetPlayer(np); G.players.push(np); online.add(id); spectators.delete(id);
+    log(`${np.name} зашёл на биржу`); SFX.ding();
+    return changed();
+  }
+  if (!p) return;
+  if (G.paused && !['ready', 'giveup', 'trade', 'judge', 'accuse'].includes(a)) return;
+  switch (a) {
+    case 'ready': if (G.phase === 'lobby') { p.ready = typeof d.value === 'boolean' ? d.value : !p.ready; changed(); } return;
+    case 'start': if ((G.phase === 'lobby' || G.phase === 'final') && canStart()) { audioInit(); if (G.phase === 'final') toLobby(); startGame(); } return;
+    case 'trade': {
+      const grace = G.phase === 'perform' && now() < G.phaseStart + 2500;   // запоздавшая по сети ставка
+      if (G.phase !== 'trade' && !grace) return;
+      const side = ['long', 'short', 'none'].includes(d.side) ? d.side : 'none';
+      let qty = Math.max(0, Math.floor(+d.qty || 0));
+      qty = Math.min(qty, maxQty(p));
+      G.trades[id] = side === 'none' || qty === 0 ? { side: 'none', qty: 0 } : { side, qty };
+      if (grace) { log(`${p.name}: ставка успела в последний момент`); return changed(); }
+      SFX.ding();
+      const on = G.players.filter(x => online.has(x.id));
+      if (on.length && on.every(x => G.trades[x.id])) { G.deadline = Math.min(G.deadline, now() + T(4)); }
+      return changed();
+    }
+    case 'judge': {
+      if (!['perform', 'judge'].includes(G.phase) || id === G.athleteId || G.challenge.kind === 'time') return;
+      const v = +d.value; if (!isFinite(v) || v < 0) return;
+      G.judges[id] = Math.min(9999, Math.round(v * 10) / 10);
+      SFX.ding();
+      if (G.phase === 'judge') {
+        const on = judgesOf().filter(x => online.has(x.id));
+        if (G.deadline == null || (on.length && on.every(x => G.judges[x.id] != null))) G.deadline = Math.min(G.deadline ?? Infinity, now() + T(3));
+      }
+      return changed();
+    }
+    case 'giveup':
+      if (G.phase !== 'perform' || G.challenge.kind !== 'time' || id === G.athleteId) return;
+      SFX.buzz(); return finishTimeChallenge(id);
+    case 'g': {
+      if (G.phase !== 'perform' || !G.game || now() < G.performStart) return;
+      if (!BK_AUTO.act(G.game, id === G.athleteId ? 'athlete' : 'judge', d, now())) return;
+      SFX.ding();
+      if (BK_AUTO.isDone(G.game)) G.deadline = Math.min(G.deadline, now() + T(2.5));
+      return changed();
+    }
+    case 'accuse': {
+      if (G.phase !== 'accuse' || id === G.athleteId) return;
+      if (d.vote !== 'fair' && d.vote !== 'dump') return;
+      G.votes[id] = d.vote; SFX.ding();
+      const on = judgesOf().filter(x => online.has(x.id));
+      if (on.length && on.every(x => G.votes[x.id])) G.deadline = Math.min(G.deadline, now() + T(3));
+      return changed();
+    }
+    case 'next':
+      if (G.phase === 'reveal' && now() >= G.revealAt + 1500) return afterReveal();
+      if (G.phase === 'news' && now() >= G.phaseStart + 2000) return nextRound();
+      if (G.phase === 'intro' && id === G.athleteId) return goTrade();
+      if (G.phase === 'perform' && G.challenge.kind !== 'time' && !G.game && now() >= G.performStart) { log(`${p.name}: «закончил!»`); return advance(false); }
+      return;
+  }
+}
+function maxQty(p) { const a = ath(); if (!a || a.price <= 0) return 0; return Math.max(0, Math.floor(p.cash / a.price + 1e-9)); }
+
+/* ---------- публикация ---------- */
+function hintFor(p) {
+  const a = ath(), isA = a && a.id === p.id, an = a ? a.name : '';
+  if (G.paused) return 'Пауза. Ждём ведущего.';
+  switch (G.phase) {
+    case 'lobby': return G.players.length < 2 ? 'Ждём ещё кентов (нужно минимум 2)' : (p.ready ? 'Ты готов. Ждём старта!' : 'Жми «Готов». Старт — на ПК или кнопкой «Начать»');
+    case 'intro': return isA ? `Ты спортсмен! ${G.challenge.title}, цель — ${unitStr(G.challenge)}. Готовься!` : `Спортсмен: ${an}. Сейчас откроются торги`;
+    case 'trade':
+      if (isA) return G.trades[p.id] ? 'Ставка на себя принята 🤫 Теперь — на позицию!' : 'Торгуй СВОЕЙ акцией — хоть против себя';
+      return G.trades[p.id] ? 'Ставка принята. Можно поменять до конца торгов' : `${an}: рост или падение? Ставь!`;
+    case 'perform':
+      if (G.game) return isA ? 'Всё на телефоне — жми и не тупи!' : (G.game.type === 'words' && G.game.viewer === 'judge' ? 'Ответ у тебя — жми «✓», когда угадает' : 'Смотри и не подсказывай 😏');
+      if (isA) return 'ВПЕРЁД! Покажи им! (или не покажи 😏)';
+      return G.challenge.kind === 'time' ? `${an} держится. Сдался — жми «СДАЛСЯ!»` : `Жми +1 на каждый повтор ${an} — число уйдёт само`;
+    case 'judge': return isA ? 'Судьи считают твой результат…' : (G.judges[p.id] != null ? `Принято: ${G.judges[p.id]}. Можно исправить` : `Сколько сделал ${an}? Введи число`);
+    case 'accuse': return isA ? 'Судьи решают, сливался ли ты… 😬' : (G.votes[p.id] ? 'Голос принят' : `${an} слил или честно? Голосуй!`);
+    case 'reveal': return 'Смотри на экран — раскрытие!';
+    case 'news': return 'Срочные новости рынка — на экране!';
+    case 'final': return 'Торги окончены! Итоги на экране';
+  }
+  return '';
+}
+function publicState() {
+  const onlyIfReady = G.phase === 'final' ? G.titles : null;
+  return {
+    v: 1, phase: G.phase, round: G.round, rounds: G.rounds, circles: G.circles,
+    deadline: G.paused ? null : G.deadline, now: now(), paused: G.paused, speed: SPEED, phaseStart: G.phaseStart,
+    players: G.players.map(p => ({ id: p.id, name: p.name, color: p.color, price: p.price, history: p.history.slice(), cash: p.cash, online: online.has(p.id), ready: !!p.ready })),
+    athleteId: G.athleteId, challenge: G.challenge,
+    tradeCounts: Object.fromEntries(Object.keys(G.trades).map(k => [k, true])),
+    judgeValues: Object.fromEntries(Object.keys(G.judges).map(k => [k, true])),
+    accuseCounts: Object.fromEntries(Object.keys(G.votes).map(k => [k, true])),
+    value: ['accuse', 'reveal'].includes(G.phase) ? G.value : null,
+    performStart: G.performStart, revealAt: G.revealAt,
+    game: G.game && ['perform', 'accuse'].includes(G.phase) ? BK_AUTO.pub(G.game) : null,
+    result: G.phase === 'reveal' || G.phase === 'news' ? G.result : null,
+    news: G.phase === 'news' ? G.news : null,
+    log: G.log.slice(-8), winnerIds: G.winnerIds, titles: onlyIfReady
+  };
+}
+function privateState() {
+  const out = {};
+  for (const p of G.players) {
+    const t = G.trades[p.id];
+    out[p.id] = { joined: true, name: p.name, color: p.color, cash: p.cash,
+      myTrade: t ? { side: t.side, qty: t.qty } : null, maxQty: maxQty(p),
+      isAthlete: p.id === G.athleteId, myJudge: G.judges[p.id] ?? null, myVote: G.votes[p.id] ?? null,
+      game: G.game && G.phase === 'perform' ? BK_AUTO.priv(G.game, p.id === G.athleteId ? 'athlete' : 'judge') : null,
+      secret: G.secret && p.id !== G.athleteId && ['intro', 'trade', 'perform', 'judge'].includes(G.phase) ? G.secret : '',
+      hint: hintFor(p) };
+  }
+  for (const id of spectators) if (!out[id]) out[id] = { joined: false, cash: 0, myTrade: null, maxQty: 0, isAthlete: false, myJudge: null, myVote: null,
+    hint: G.phase === 'lobby' ? 'Мест нет — максимум 6 кентов' : 'Игра уже идёт — дождись новой игры' };
+  return out;
+}
+let pubBusy = false, pubAgain = false;
+async function publish() {
+  if (booting) return;
+  if (pubBusy) { pubAgain = true; return; }
+  pubBusy = true;
+  try { await fetch('/state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ public: publicState(), private: privateState() }) }); }
+  catch (e) { /* сервер недоступен — повторим */ }
+  pubBusy = false;
+  if (pubAgain) { pubAgain = false; publish(); }
+}
+function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify({ G, savedAt: now() })); } catch (e) {} }
+let changeQueued = false;
+function changed() {
+  if (changeQueued) return; changeQueued = true;
+  queueMicrotask(() => { changeQueued = false; render(); publish(); save(); });
+}
+
+/* ---------- пауза / управление ---------- */
+function togglePause() {
+  if (G.phase === 'lobby' || G.phase === 'final') return;
+  if (!G.paused) { G.paused = true; G.pausedAt = now(); log('Пауза'); }
+  else {
+    const sh = now() - G.pausedAt;
+    if (G.deadline) G.deadline += sh;
+    if (G.performStart) G.performStart += sh;
+    if (G.revealAt) G.revealAt += sh;
+    G.phaseStart += sh; G.paused = false; log('Поехали дальше');
+  }
+  changed();
+}
+let armTimer = null;
+document.addEventListener('click', e => {
+  audioInit();
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const act = b.dataset.act;
+  if (act === 'start') { if (canStart()) startGame(); }
+  else if (act === 'circles') { G.circles = +b.dataset.v; changed(); }
+  else if (act === 'kick') { G.players = G.players.filter(p => p.id !== b.dataset.id); changed(); }
+  else if (act === 'pause') togglePause();
+  else if (act === 'giveup') pcGiveup();
+  else if (act === 'rules') $('rules').classList.toggle('hidden');
+  else if (act === 'skip') { if (!booting && !G.paused && !['lobby', 'final'].includes(G.phase)) advance(true); }
+  else if (act === 'sound') { muted = !muted; renderCtrl(); }
+  else if (act === 'newgame') {
+    if (G.phase === 'lobby') return;
+    if (G.phase === 'final' || b.classList.contains('armed')) { b.classList.remove('armed'); clearTimeout(armTimer); toLobby(); renderCtrl(); }
+    else { b.classList.add('armed'); b.textContent = 'Точно? Ещё раз'; clearTimeout(armTimer); armTimer = setTimeout(() => { b.classList.remove('armed'); renderCtrl(); }, 3000); }
+  }
+  else if (act === 'resume') resumeSaved();
+  else if (act === 'fresh') { booting = false; $('overlay').classList.add('hidden'); try { localStorage.removeItem(SAVE_KEY); } catch (e) {} G = freshGame([], 3); changed(); }
+});
+function pcGiveup() {
+  if (booting || G.phase !== 'perform' || !G.challenge || G.challenge.kind !== 'time') return;
+  log('ПК зафиксировал «сдался!»'); SFX.buzz(); finishTimeChallenge(null);
+}
+document.addEventListener('keydown', e => {
+  if (e.code === 'KeyC' && !e.repeat) { pcGiveup(); return; }
+  if (e.code === 'KeyR' && !e.repeat) { $('rules').classList.toggle('hidden'); return; }
+  if (e.code === 'Space' && !booting) { e.preventDefault(); togglePause(); }
+});
+
+/* ---------- восстановление ---------- */
+function loadSaved() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return s && s.G && Array.isArray(s.G.players) ? s : null; } catch (e) { return null; } }
+let saved = loadSaved();
+function resumeSaved() {
+  const s = saved; if (!s) return;
+  G = s.G;
+  const sh = now() - s.savedAt;
+  if (G.paused) G.pausedAt += sh; else {
+    if (G.deadline) G.deadline += sh;
+    if (G.performStart) G.performStart += sh;
+    if (G.revealAt) G.revealAt += sh;
+    G.phaseStart += sh;
+  }
+  booting = false; $('overlay').classList.add('hidden');
+  log('Игра восстановлена'); changed();
+}
+function boot() {
+  if (saved && saved.G.phase !== 'lobby' && saved.G.players.length) {
+    const s = saved.G;
+    $('overlay').innerHTML = `<div class="logo">БИРЖА <b>КЕНТОВ</b></div>
+      <div class="big">Найдена незаконченная игра</div>
+      <div class="mid dim">Раунд ${s.round}/${s.rounds} · ${s.players.map(p => esc(p.name)).join(', ')}</div>
+      <div class="row"><button class="bigbtn" data-act="resume">▶ Продолжить игру</button><button class="ghost" data-act="fresh">Новая игра</button></div>`;
+    $('overlay').classList.remove('hidden');
+  } else {
+    if (saved && saved.G.phase === 'lobby') { G = freshGame(saved.G.players || [], saved.G.circles); }
+    booting = false; changed();
+  }
+}
+
+/* ---------- SSE ведущего ---------- */
+function connectSSE() {
+  const es = new EventSource('/events?role=host');
+  es.onmessage = ev => {
+    let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+    if (m.type === 'hello') { online.clear(); (m.phones || []).forEach(id => online.add(id)); changed(); }
+    else if (m.type === 'connect') { online.add(m.id); changed(); }
+    else if (m.type === 'disconnect') { online.delete(m.id); changed(); }
+    else if (m.type === 'action') onAction(String(m.id), m.data);
+  };
+}
+
+/* ---------- звук (WebAudio-синтез) ---------- */
+let AC = null, muted = false, master = null;
+function audioInit() {
+  try {
+    if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = 0.7; master.connect(AC.destination); }
+    if (AC.state === 'suspended') AC.resume();
+  } catch (e) { AC = null; }
+}
+function ok() { return AC && !muted && AC.state === 'running'; }
+function tone(f, dur, type = 'sine', vol = 0.2, when = 0, f2 = null, attack = 0.005) {
+  if (!ok()) return;
+  const t = AC.currentTime + when, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
+}
+let noiseBuf = null;
+function noise(dur, vol = 0.2, when = 0, freq = 2000, q = 0.8, type = 'bandpass') {
+  if (!ok()) return;
+  if (!noiseBuf) { noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const t = AC.currentTime + when, s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+  s.buffer = noiseBuf; f.type = type; f.frequency.value = freq; f.Q.value = q;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + dur + 0.05);
+}
+const SFX = {
+  tick(hi) { tone(hi ? 1760 : 1320, 0.06, 'square', 0.07); },
+  ding() { tone(1568, 0.35, 'sine', 0.16); tone(2349, 0.4, 'sine', 0.08, 0.06); },
+  gong() { [110, 220, 331, 442, 587].forEach((f, i) => tone(f, 2.4 - i * 0.3, 'sine', 0.22 / (i + 1), 0, f * 0.99, 0.01)); noise(0.5, 0.06, 0, 600, 0.5); },
+  bell() { tone(880, 0.5, 'triangle', 0.15); tone(1320, 0.6, 'sine', 0.08, 0.02); },
+  whoosh() { noise(0.6, 0.12, 0, 900, 0.7); tone(200, 0.5, 'sawtooth', 0.04, 0, 900); },
+  buzz() { tone(110, 0.45, 'sawtooth', 0.18); tone(116, 0.45, 'square', 0.08); },
+  news() { [0, 0.18, 0.36].forEach((w, i) => tone([988, 784, 988][i], 0.16, 'square', 0.09, w)); tone(1318, 0.4, 'square', 0.09, 0.54); },
+  drum(sec) {
+    if (!ok()) return;
+    let t = 0; const n = Math.max(6, Math.floor(sec * 18));
+    for (let i = 0; i < n; i++) { const p = i / n; noise(0.07, 0.05 + 0.2 * p, t, 1800, 0.9); if (i % 2 === 0) tone(90, 0.08, 'sine', 0.06 + 0.12 * p, t); t += sec / n; }
+    noise(1.4, 0.35, sec, 6000, 0.4, 'highpass'); tone(65, 0.9, 'sine', 0.4, sec);
+  },
+  fanfare(small) {
+    const notes = small ? [523, 659, 784] : [523, 659, 784, 1047, 784, 1047];
+    const d = small ? 0.12 : 0.14;
+    notes.forEach((f, i) => { tone(f, i === notes.length - 1 ? 0.8 : 0.2, 'sawtooth', 0.07, i * d + (REVEAL_DELAY)); tone(f / 2, 0.2, 'triangle', 0.08, i * d + REVEAL_DELAY); });
+  },
+  wah() { [392, 370, 349, 311].forEach((f, i) => tone(f, i === 3 ? 1.1 : 0.42, 'sawtooth', 0.1, REVEAL_DELAY + i * 0.45, i === 3 ? f * 0.85 : f * 0.97, 0.03)); },
+  sneaky() { [196, 233, 262, 233, 196, 175].forEach((f, i) => tone(f, 0.22, 'triangle', 0.14, REVEAL_DELAY + i * 0.2)); }
+};
+let REVEAL_DELAY = 0;
+{ const o = SFX.fanfare, w = SFX.wah, s = SFX.sneaky;  // звуки результата играют после барабанной дроби
+  const wrap = fn => (...a) => { REVEAL_DELAY = G.phase === 'accuse' ? T(DUR.drum) / 1000 + 0.15 : 0; fn(...a); REVEAL_DELAY = 0; };
+  SFX.fanfare = wrap(o); SFX.wah = wrap(w); SFX.sneaky = wrap(s); }
+
+/* ---------- рендер ---------- */
+const $ = id => document.getElementById(id);
+function setHTML(el, html) { if (el._h !== html) { el._h = html; el.innerHTML = html; } }
+const PHASE_LBL = { intro: 'НА АРЕНЕ', trade: 'ТОРГИ ОТКРЫТЫ', perform: 'ИСПЫТАНИЕ', judge: 'СУДЕЙСТВО', accuse: 'СЛИЛ ИЛИ ЧЕСТНО?', reveal: 'РАСКРЫТИЕ', news: 'СРОЧНЫЕ НОВОСТИ', final: 'ИТОГИ ТОРГОВ' };
+function pName(p) { return `<span class="athname" style="--c:${p.color}">${esc(p.name)}</span>`; }
+function holding() { return G.phase === 'reveal' && G.pre && now() < G.revealAt; }
+function shown() {  // во время барабанной дроби экран ПК показывает цены/кэш ДО раскрытия
+  if (!holding()) return G.players;
+  return G.players.map(p => { const o = G.pre[p.id] || p; return { ...p, price: o.price, cash: o.cash, history: p.history.slice(0, -1) }; });
+}
+function chg(p) { const h = p.history; const prev = h.length > 1 ? h[h.length - 2] : h[0]; return p.price - prev; }
+function render() {
+  renderTicker(); renderCtrl();
+  const lobby = G.phase === 'lobby';
+  $('lobbyScr').classList.toggle('hidden', !lobby);
+  $('gameScr').classList.toggle('hidden', lobby);
+  if (lobby) return renderLobby();
+  $('rnd').innerHTML = G.phase === 'final' ? `<b>${G.rounds}</b> раундов` : `РАУНД <b>${G.round}</b>/${G.rounds}`;
+  $('phaseLbl').textContent = (G.paused ? '⏸ ПАУЗА · ' : '') + (PHASE_LBL[G.phase] || '');
+  renderStage(); renderBoard(); drawChart();
+  $('logline').textContent = (holding() ? G.log.slice(-4, -1) : G.log.slice(-3)).join('   ·   ');
+}
+function renderTicker() {
+  const ps = G.players.length ? shown() : [{ name: 'КЕНТ', price: 100, history: [100], color: '#555' }];
+  const items = ps.map(p => { const d = chg(p); const pct = p.history.length > 1 ? d / (p.price - d) * 100 : 0;
+    const cls = d > 0 ? 'up' : d < 0 ? 'down' : 'dim', ar = d > 0 ? '▲' : d < 0 ? '▼' : '■';
+    return `<div class="ti"><span class="sw" style="background:${p.color}"></span><span class="nm">${esc(p.name.toUpperCase())}</span><span class="${cls}">${ar} ${fmt(p.price)}</span><span class="${cls}" style="font-size:.75em">${pct ? sgn(pct) + '%' : ''}</span></div>`; }).join('');
+  let grp = items; const reps = Math.max(1, Math.ceil(8 / ps.length));
+  for (let i = 1; i < reps; i++) grp += items;
+  setHTML($('tickTrack'), `<div class="grp">${grp}</div><div class="grp">${grp}</div>`);
+}
+function renderCtrl() {
+  const inGame = !['lobby', 'final'].includes(G.phase);
+  $('bPause').classList.toggle('hidden', !inGame); $('bSkip').classList.toggle('hidden', !inGame);
+  $('bNew').classList.toggle('hidden', G.phase === 'lobby');
+  $('bGiveup').classList.toggle('hidden', !(G.phase === 'perform' && G.challenge && G.challenge.kind === 'time'));
+  $('bPause').textContent = G.paused ? '▶ Продолжить' : '⏸ Пауза'; $('bPause').classList.toggle('on', G.paused);
+  if (!$('bNew').classList.contains('armed')) $('bNew').textContent = '↺ Новая игра';
+  $('bSound').textContent = muted ? '🔇 Без звука' : '🔊 Звук';
+}
+function renderLobby() {
+  const ps = G.players;
+  const rows = ps.map(p => `<li style="--c:${p.color}"><span class="dot ${online.has(p.id) ? 'on' : ''}"></span><span class="nm">${esc(p.name)}</span>${p.ready ? '<span class="rd">ГОТОВ</span>' : ''}<button class="kick" data-act="kick" data-id="${esc(p.id)}" title="Убрать">✕</button></li>`).join('');
+  const empty = ps.length < 2 ? `<li class="empty">Сканируй QR — заходи на биржу</li>` : '';
+  const segs = [1, 2, 3, 4, 5].map(v => `<button data-act="circles" data-v="${v}" class="${G.circles === v ? 'sel' : ''}">${v}</button>`).join('');
+  const n = Math.max(ps.length, 2);
+  setHTML($('lobbyScr'), `<div class="lobby">
+    <div class="lobby-left">
+      <div class="logo">БИРЖА<br><b>КЕНТОВ</b></div>
+      <div class="tagline">Торгуй друзьями. Подтягивайся. Сливайся. Не попадись.</div>
+      <div class="qrbox"><img src="/qr.svg" alt="QR"></div>
+      <div class="url">${esc(phoneUrl || '…')}<small>отсканируй или открой ссылку на телефоне (одна Wi-Fi сеть)</small></div>
+    </div>
+    <div class="lobby-right">
+      <div class="h2">Кенты на бирже <span class="cnt">${ps.length}/${MAX_PLAYERS}</span></div>
+      <ul class="plist">${rows}${empty}</ul>
+      <div class="rounds"><span>Кругов:</span><div class="seg">${segs}</div><span class="dim">= ${G.circles * n} раундов${ps.length < 2 ? ' (при 2 игроках)' : ''}</span></div>
+      <button class="bigbtn" data-act="start" ${canStart() ? '' : 'disabled'}>▶ НАЧАТЬ ТОРГИ</button>
+      <div class="note">${canStart() ? 'Старт — тут или кнопкой «Начать» на любом телефоне' : 'Нужно минимум 2 кента'}</div>
+      <div class="rules"><b>Впервые?</b> Жми <b class="acc">«📖 Правила»</b> внизу справа (или клавишу R) — там всё по-простому с примером.</div>
+    </div></div>`);
+}
+function chips(map, list) {
+  return `<div class="chips">${list.map(p => `<div class="chip ${map[p.id] != null ? 'ok' : ''} ${online.has(p.id) ? '' : 'off'}"><span class="sw" style="background:${p.color}"></span>${esc(p.name)} <span class="ck">${map[p.id] != null ? '✓' : '…'}</span></div>`).join('')}</div>`;
+}
+function taskBox(c) {
+  if (!c) return '';
+  return `<div class="taskbox"><div class="tt">📋 ${esc(c.title)}</div>
+    <div class="tg">ЦЕЛЬ: ${esc(unitStr(c))} <span class="dim" style="font-weight:500">· ${c.kind === 'time' ? 'максимум ' + c.duration + ' сек' : 'на всё ' + c.duration + ' сек'}</span></div>
+    ${c.prompt ? `<div class="ag-prompt">${esc(c.prompt)}</div>` : ''}
+    <div class="td">${esc(c.desc)}</div></div>`;
+}
+function renderStage() {
+  const st = $('stage'), a = ath(), c = G.challenge, t = now();
+  let h = '';
+  switch (G.phase) {
+    case 'intro':
+      h = `<div class="kick">Раунд ${G.round} · спортсмен</div>
+        <div class="huge" style="margin-top:1vh">${pName(a)}</div>
+        <div class="big" style="margin-top:2.4vh">${esc(c.title)}</div>
+        <div class="target">ЦЕЛЬ: ${esc(unitStr(c))} <small>${c.kind === 'time' ? 'максимум ' + c.duration + ' сек' : 'за ' + c.duration + ' сек'}</small></div>
+        ${c.prompt ? `<div class="ag-prompt big">${esc(c.prompt)}</div>` : ''}
+        <div class="mid dim" style="margin-top:1.4vh">${esc(c.desc)}</div>
+        <div class="quote">${esc(G.introLine)}</div>`;
+      break;
+    case 'trade': {
+      const all = G.players;
+      h = `<div class="kick">Ставь на акцию ${esc(a.name)} · на телефоне</div>
+        <div style="display:flex;align-items:baseline;gap:2.4vw;margin-top:.6vh;flex-wrap:wrap">
+          <div class="huge" style="font-size:clamp(48px,5vw,96px)">${pName(a)}</div>
+          <div><span class="kick">цена </span><span class="price-big" style="font-size:clamp(40px,4vw,76px)">${fmt(a.price)}</span></div>
+          <div class="mid"><span class="up">РОСТ ▲</span> — справится · <span class="down">ПАДЕНИЕ ▼</span> — облажается</div></div>
+        ${taskBox(c)}
+        <div class="kick" style="margin-top:1.4vh">Кто уже поставил (${Object.keys(G.trades).length}/${all.length})</div>
+        ${chips(G.trades, all)}
+        <div class="quote">${esc(G.tradeLine || '')}</div>`;
+      break;
+    }
+    case 'perform': {
+      const prep = t < G.performStart;
+      if (prep) h = `<div class="center"><div class="kick">${esc(a.name)} · ${esc(c.title)}</div><div class="ready" id="prepN">${Math.ceil((G.performStart - t) * SPEED / 1000)}</div><div class="big">НА СТАРТ!</div></div>`;
+      else h = `<div class="kick" style="text-align:center">${pName(a)} · ${c.kind === 'time' ? 'держится сколько сможет' : 'время пошло'}</div>
+        <div class="big" style="text-align:center;margin-top:.6vh">${esc(c.title)}</div>
+        ${c.prompt ? `<div style="text-align:center"><div class="ag-prompt big">${esc(c.prompt)}</div></div>` : ''}
+        <div class="mid" style="text-align:center;margin-top:.6vh;color:var(--text)">${esc(c.desc)}</div>
+        <div class="giant" id="giant"${G.game ? ' style="font-size:clamp(60px,8vw,140px)"' : ''}>0</div>
+        <div style="text-align:center"><div class="target">ЦЕЛЬ: ${esc(unitStr(c))}${c.kind === 'time' ? ` <small>макс ${c.duration} сек</small>` : ''}</div></div>
+        <div class="bar"><i id="pbar" style="width:0%"></i></div>
+        ${G.game ? BK_AUTO.pcHtml(BK_AUTO.pub(G.game), esc) : c.kind === 'time' ? '<div class="mid dim" style="text-align:center;margin-top:1.2vh">Судьи: сдался — жмите «СДАЛСЯ!» на телефоне</div>' : chips(G.judges, judgesOf())}
+        <div class="quote" style="text-align:center">${esc(G.performLine || '')}</div>`;
+      break;
+    }
+    case 'judge': {
+      const waiting = G.deadline == null;
+      h = `<div class="kick">${esc(a.name)} · ${esc(c.title)} · цель ${esc(unitStr(c))}</div>
+        <div class="huge" style="margin-top:1vh">СУДЬИ,<br>ВВОДИТЕ!</div>
+        <div class="mid" style="margin-top:2vh">Сколько сделал ${pName(a)}? Итог — среднее по судьям.</div>
+        ${taskBox(c)}
+        ${chips(G.judges, judgesOf())}
+        ${waiting ? '<div class="big down" style="margin-top:3vh">Никто не ввёл… «Пропустить» на ПК = 0</div>' : ''}`;
+      break;
+    }
+    case 'accuse': {
+      const pct = Math.round(G.value / c.target * 100);
+      h = `<div class="kick">${esc(c.title)} · результат</div>
+        <div style="display:flex;align-items:baseline;gap:2vw;margin-top:1vh"><div class="price-big">${G.value}</div><div class="big dim">/ ${esc(unitStr(c))}</div><div class="big ${pct >= 100 ? 'up' : pct >= 75 ? 'acc' : 'down'}">${pct}%</div></div>
+        <div class="huge" style="margin-top:2vh;font-size:clamp(44px,4.8vw,88px)">${pName(a)}: <span class="acc">СЛИЛ</span> ИЛИ ЧЕСТНО?</div>
+        <div class="mid dim" style="margin-top:1.2vh">Если ставил ПАДЕНИЕ на себя и пойман — его выигрыш забирают обвинители. Оклеветали честного — каждый обвинитель платит ему 50.</div>
+        ${chips(G.votes, judgesOf())}`;
+      break;
+    }
+    case 'reveal': h = renderReveal(t); break;
+    case 'news': {
+      const n = G.news, e = n.effect, tp = e.playerId ? P(e.playerId) : null;
+      const pct = Math.round((e.mult - 1) * 100);
+      h = `<div class="news-flag">⚡ СРОЧНО</div>
+        <div class="news-title">${esc(n.title)}</div>
+        <div class="news-text">${esc(n.text)}</div>
+        <div class="news-eff ${pct >= 0 ? 'up' : 'down'}">${tp ? pName(tp) + ' ' : 'ВСЕ '}${pct >= 0 ? '▲ +' : '▼ −'}${Math.abs(pct)}%</div>`;
+      break;
+    }
+    case 'final': h = renderFinal(); break;
+  }
+  setHTML(st, h);
+}
+function sideTag(s) { return `<span class="side-tag ${s}">${s === 'long' ? 'ЛОНГ ▲' : s === 'short' ? 'ШОРТ ▼' : 'пас'}</span>`; }
+function renderReveal(t) {
+  const r = G.result, a = P(r.athleteId);
+  if (t < G.revealAt) return `<div class="drum"><div class="kick">${esc(a.name)} · ${r.value} ${esc(r.unit)} из ${r.target}</div><div class="q">?!</div><div class="big">Барабанная дробь…</div></div>`;
+  const d = r.newPrice - r.oldPrice, cls = d >= 0 ? 'up' : 'down', pct = (r.newPrice / r.oldPrice - 1) * 100;
+  const rows = r.trades.map(x => ({ ...x, self: false })).concat(r.athleteSelf ? [{ id: a.id, ...r.athleteSelf, self: true }] : [])
+    .map((x, i) => { const p = P(x.id); const net = x.self ? x.pnl - (x.confiscated || 0) : x.pnl;
+      return `<tr class="${x.self ? 'self' : ''}" style="animation-delay:${0.6 + i * 0.25}s"><td><span class="sw" style="background:${p.color}"></span> ${esc(p.name)}${x.self ? ' <span class="acc" style="font-size:.7em">сам на себя!</span>' : ''}</td><td>${sideTag(x.side)}</td><td>${x.qty || '—'}</td><td class="${net > 0 ? 'up' : net < 0 ? 'down' : 'dim'}">${net ? sgn(net) : '0'}${x.confiscated ? ' <span class="down" style="font-size:.6em">(конфискация)</span>' : ''}</td></tr>`; }).join('');
+  const xf = r.transfers.length ? `<div class="xfer">${r.transfers.map(x => `${esc(P(x.from).name)} → ${esc(P(x.to).name)}: ${fmt(x.amount)} (${x.why})`).join(' · ')}</div>` : '';
+  const acc = r.accusedBy.length ? `<div class="mid dim" style="margin-top:.6vh">«СЛИЛ!» кричали: ${r.accusedBy.map(id => esc(P(id).name)).join(', ')}</div>` : '';
+  return `<div class="kick">${pName(a)} · ${r.value} ${esc(r.unit)} из ${r.target} · ${Math.round(r.perf * 100)}% · ×${r.mult.toFixed(2)}</div>
+    <div class="rv-top" style="margin-top:.6vh"><div class="price-big ${cls}" id="rvPrice" data-from="${r.oldPrice}" data-to="${r.newPrice}" data-t0="${G.revealAt}">${fmt(REDUCED ? r.newPrice : r.oldPrice)}</div>
+      <div class="rv-move ${cls}">${d >= 0 ? '▲' : '▼'} ${sgn(d)} (${sgn(pct)}%)<div class="dim" style="font-size:.6em">было ${fmt(r.oldPrice)}</div></div></div>
+    <div class="verdict ${r.tone}">${esc(r.verdictText)}</div>
+    <div class="vsub">${esc(r.verdictSub)}</div>${acc}
+    <table class="trades"><tr><th>КЕНТ</th><th>ПОЗИЦИЯ</th><th>КОЛ-ВО</th><th>PnL</th></tr>${rows}</table>${xf}`;
+}
+function renderFinal() {
+  const ps = G.players.slice().sort((a, b) => b.cash - a.cash);
+  const rows = ps.map((p, i) => `<div class="frow ${G.winnerIds.includes(p.id) ? 'win' : ''}" style="--c:${p.color};animation-delay:${i * 0.2}s"><span class="pl">${i + 1}.</span><span class="nm">${G.winnerIds.includes(p.id) ? '👑 ' : ''}${esc(p.name)}</span><span class="cash ${p.cash >= START_CASH ? 'up' : 'down'}">${money(p.cash)}</span><span class="cap">кап. ${money(p.price * 1e6)} ₽</span></div>`).join('');
+  const titles = (G.titles || []).map((x, i) => { const p = x.playerId ? P(x.playerId) : null;
+    return `<div class="tcard" style="animation-delay:${1 + i * 0.3}s"><div class="tt">${esc(x.title)}</div><div class="who" style="color:${p ? p.color : 'var(--dim)'}">${p ? esc(p.name) : '—'}</div><div class="why">${esc(x.note)}</div></div>`; }).join('');
+  return `<div class="kick">Итоговый рейтинг по кэшу</div>${'' }
+    <div class="final-line">${esc(G.finalLine || '')}</div>
+    <div class="final-list${ps.length > 4 ? ' many' : ''}">${rows}</div><div class="titles">${titles}</div>`;
+}
+function renderBoard() {
+  const ps = shown().slice().sort((a, b) => b.cash - a.cash);
+  const rows = ps.map(p => { const d = chg(p);
+    return `<tr class="${p.id === G.athleteId ? 'ath' : ''}"><td class="pn"><div class="pnw"><span class="dot ${online.has(p.id) ? 'on' : ''}" style="width:10px;height:10px"></span><span class="sw" style="background:${p.color}"></span><span class="n">${esc(p.name)}</span>${p.id === G.athleteId ? ' 🏋' : ''}</div></td><td class="${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${fmt(p.price)}</td><td>${money(p.cash)}</td></tr>`; }).join('');
+  setHTML($('board'), `<table><tr><th>КЕНТ</th><th>ЦЕНА</th><th>КЭШ</th></tr>${rows}</table>`);
+}
+
+/* ---------- график ---------- */
+let chartSize = { w: 0, h: 0 };
+new ResizeObserver(es => { for (const e of es) { chartSize = { w: e.contentRect.width, h: e.contentRect.height }; drawChart(); } }).observe($('chartbox'));
+function drawChart() {
+  const { w: W, h: H } = chartSize; const svg = $('chart');
+  if (!W || !H || G.phase === 'lobby') return;
+  const ps = shown(); if (!ps.length) return;
+  const n = Math.max(2, ...ps.map(p => p.history.length));
+  let lo = Math.min(100, ...ps.flatMap(p => p.history)), hi = Math.max(100, ...ps.flatMap(p => p.history));
+  const pad = (hi - lo) * 0.12 || 10; lo = Math.max(0, lo - pad); hi = hi + pad;
+  const L = 62, R = 175, Tp = 40, B = 34;
+  const x = i => L + i * (W - L - R) / (n - 1), y = v => Tp + (hi - v) * (H - Tp - B) / (hi - lo);
+  const step = [5, 10, 20, 25, 50, 100, 200, 500].find(s => (hi - lo) / s <= 6) || 1000;
+  let g = '';
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step)
+    g += `<line x1="${L}" x2="${W - R + 10}" y1="${y(v)}" y2="${y(v)}" stroke="#1d2b24"/><text x="${L - 10}" y="${y(v) + 6}" text-anchor="end" fill="#7f948a" font-size="16" font-family="JetBrains Mono,monospace">${v}</text>`;
+  g += `<line x1="${L}" x2="${W - R + 10}" y1="${y(100)}" y2="${y(100)}" stroke="#ffd60a" stroke-opacity=".35" stroke-dasharray="6 6"/>`;
+  for (let i = 1; i < n; i++) g += `<line x1="${x(i)}" x2="${x(i)}" y1="${Tp}" y2="${H - B}" stroke="#14201a"/>`;
+  g += `<text x="${L}" y="${H - 10}" fill="#7f948a" font-size="14" font-family="JetBrains Mono,monospace">старт</text><text x="${W - R}" y="${H - 10}" text-anchor="end" fill="#7f948a" font-size="14" font-family="JetBrains Mono,monospace">сейчас</text>`;
+  const labels = [];
+  const order = ps.slice().sort((a, b) => (a.id === G.athleteId) - (b.id === G.athleteId));
+  for (const p of order) {
+    const hs = p.history, isA = p.id === G.athleteId;
+    const pts = hs.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+    if (hs.length === 1) g += `<line x1="${x(0)}" x2="${x(n - 1)}" y1="${y(hs[0])}" y2="${y(hs[0])}" stroke="${p.color}" stroke-width="3" stroke-opacity=".4" stroke-dasharray="4 6"/>`;
+    g += `<polyline points="${pts}" fill="none" stroke="${p.color}" stroke-width="${isA ? 6 : 3.5}" stroke-linejoin="round" stroke-linecap="round" ${isA ? '' : 'stroke-opacity=".85"'}/>`;
+    const lx = x(hs.length - 1), ly = y(hs[hs.length - 1]);
+    g += `<circle cx="${lx}" cy="${ly}" r="${isA ? 8 : 6}" fill="${p.color}" stroke="#070b09" stroke-width="2"/>`;
+    labels.push({ y: ly, x: lx, p });
+  }
+  labels.sort((a, b) => a.y - b.y);
+  for (let i = 1; i < labels.length; i++) if (labels[i].y - labels[i - 1].y < 24) labels[i].y = labels[i - 1].y + 24;
+  const over = labels.length ? labels[labels.length - 1].y - (H - B) : 0;
+  if (over > 0) labels.forEach(l => l.y -= over);
+  for (const l of labels) g += `<text x="${W - R + 16}" y="${l.y + 7}" fill="${l.p.color}" font-size="19" font-weight="700" font-family="Rubik,Arial,sans-serif">${esc(l.p.name.slice(0, 8))} <tspan font-family="JetBrains Mono,monospace" fill="#fff">${fmt(l.p.price)}</tspan></text>`;
+  const html = g;
+  if (svg._h !== html + W + H) { svg._h = html + W + H; svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = html; }
+}
+
+/* ---------- главный цикл ---------- */
+let lastSec = null;
+function loop() {
+  const t = now();
+  if (!booting && !G.paused && G.deadline && t >= G.deadline) { G.deadline = null; advance(false); }
+  if (G.phase === 'lobby' || booting) return;
+  // обратный отсчёт
+  const cd = $('cd'); let secs = null;
+  const rem = G.paused ? (G.deadline ? G.deadline - G.pausedAt : null) : (G.deadline ? G.deadline - t : null);
+  if (rem != null && G.phase !== 'perform') secs = Math.max(0, Math.ceil(rem * SPEED / 1000));
+  if (G.phase === 'perform' && G.deadline) {
+    const tt = G.paused ? G.pausedAt : t;
+    if (tt < G.performStart) {
+      const n = Math.ceil((G.performStart - tt) * SPEED / 1000);
+      const el = $('prepN'); if (el) el.textContent = n; else renderStage();
+      if (n !== lastSec && !G.paused) SFX.tick(false);
+      lastSec = n;
+    } else {
+      if (!$('giant')) renderStage();
+      const c = G.challenge, el = $('giant'), bar = $('pbar');
+      const elapsed = Math.max(0, (tt - G.performStart) * SPEED / 1000), left = Math.max(0, c.duration - elapsed);
+      secs = Math.ceil(left);
+      if (el) { el.textContent = c.kind === 'time' ? Math.floor(elapsed) : Math.ceil(left);
+        el.classList.toggle('warn', c.kind === 'time' ? elapsed >= c.target : left <= 5);
+        if (c.kind === 'time') el.style.color = elapsed >= c.target ? 'var(--up)' : ''; }
+      if (bar) bar.style.width = (c.kind === 'time' ? Math.min(100, elapsed / c.target * 100) : elapsed / c.duration * 100) + '%';
+    }
+  }
+  cd.textContent = secs == null || G.phase === 'perform' ? '' : secs;
+  cd.classList.toggle('warn', secs != null && secs <= 5 && !G.paused);
+  const key = G.phase + G.round + ':' + secs;
+  if (secs != null && secs <= 5 && secs > 0 && !G.paused && key !== loop.k) { SFX.tick(secs <= 3); }
+  loop.k = key;
+  if (G.phase === 'perform' && G.performStart && t >= G.performStart && loop.go !== G.round && !G.paused) { loop.go = G.round; SFX.gong(); }
+  if (G.phase === 'reveal') {
+    if (t >= G.revealAt && !$('rvPrice')) render();
+    const el = $('rvPrice');
+    if (el && !REDUCED) { const p = clamp((t - G.revealAt) / 1500, 0, 1), e = 1 - Math.pow(1 - p, 3);
+      el.textContent = fmt(+el.dataset.from + (+el.dataset.to - +el.dataset.from) * e); }
+  }
+}
+setInterval(loop, 100);
+setInterval(() => { if (!booting) publish(); }, 2000);
+setInterval(() => { if (!booting && G.phase === 'lobby') renderLobby(); }, 3000);
+
+fetch('/info').then(r => r.json()).then(j => { phoneUrl = j.phoneUrl || ''; render(); }).catch(() => {});
+window.__bk = { get G() { return G; }, online, spectators, publicState, privateState, advance, changed, SPEED };
+connectSSE();
+boot();
+render();
+</script>
+</body>
+</html>

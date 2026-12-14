@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0e12">
+<title>Биржа кентов — пульт</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Rubik:wght@400;500;700;900&family=Russo+One&display=swap" rel="stylesheet">
+<script src="/static/content.js"></script>
+<script src="/static/auto.js"></script>
+<style>
+:root{
+  --bg:#0a0e12; --panel:#121820; --panel2:#18202b; --line:#243041;
+  --tx:#e6edf3; --dim:#8b98a8; --up:#19d47a; --upd:#0f6b3f; --dn:#ff4d5e; --dnd:#7a1f29;
+  --acc:#ffd23f; --accd:#5c4a0c;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,"Courier New",monospace;
+  --head:"Russo One","Rubik","Arial Black",Impact,sans-serif;
+  --body:"Rubik",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--tx);font-family:var(--body);font-size:16px;overflow-x:hidden}
+body{min-height:100vh;min-height:100dvh;
+  background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);
+  background-size:24px 24px}
+button{font-family:inherit;color:inherit;cursor:pointer;border:0;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+input{font-family:inherit}
+.mono{font-family:var(--mono)}
+.up{color:var(--up)} .dn{color:var(--dn)} .acc{color:var(--acc)} .dim{color:var(--dim)}
+
+/* header */
+#hdr{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:8px 12px;
+  padding-top:max(8px,env(safe-area-inset-top));background:rgba(10,14,18,.94);border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+#hdr .logo{font-family:var(--head);color:var(--acc);font-size:15px;letter-spacing:.5px;white-space:nowrap}
+#hdr .who{flex:1;min-width:0;display:flex;align-items:center;gap:6px;justify-content:flex-end}
+#hdr .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:40vw}
+#hdr .cash{font-family:var(--mono);font-weight:800;color:var(--acc);white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;background:#555;flex:none;display:inline-block}
+.dot.on{background:var(--up);box-shadow:0 0 8px var(--up)}
+.dot.off{background:var(--dn);box-shadow:0 0 8px var(--dn)}
+.dot.wait{background:var(--acc)}
+#banner{display:none;background:var(--dn);color:#fff;font-weight:700;text-align:center;padding:10px 12px;font-size:16px}
+#banner.show{display:block}
+#hint{display:none;margin:10px 12px 0;padding:10px 12px;border-left:4px solid var(--acc);background:var(--panel);border-radius:6px;font-size:16px;line-height:1.3}
+#hint.show{display:block}
+
+main{max-width:520px;margin:0 auto;padding:12px 12px calc(28px + env(safe-area-inset-bottom))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.lbl{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--dim);margin-bottom:6px}
+h1,h2,h3{font-family:var(--head);font-weight:400;margin:0 0 8px}
+h1{font-size:30px;line-height:1.1} h2{font-size:22px;line-height:1.15} h3{font-size:18px}
+p{margin:6px 0;line-height:1.35}
+.center{text-align:center}
+.row{display:flex;gap:10px;align-items:center}
+.grow{flex:1;min-width:0}
+
+.btn{display:block;width:100%;min-height:60px;border-radius:14px;font-size:20px;font-weight:700;padding:10px 14px;
+  background:var(--panel2);border:2px solid var(--line);margin-top:10px;transition:transform .06s}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--acc);color:#111;border-color:var(--acc);font-family:var(--head);font-weight:400;font-size:22px}
+.btn.up{background:var(--up);color:#04140b;border-color:var(--up)}
+.btn.dn{background:var(--dn);color:#fff;border-color:var(--dn)}
+.btn[disabled]{opacity:.4;pointer-events:none}
+.btn.ghost{background:transparent;font-size:16px;min-height:56px;color:var(--dim)}
+
+/* inputs */
+.inp{width:100%;font-size:22px;min-height:60px;padding:10px 14px;border-radius:12px;border:2px solid var(--line);background:#0d131a;color:var(--tx);outline:none}
+.inp:focus{border-color:var(--acc)}
+
+/* players list */
+.pl{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line);font-size:18px}
+.pl:last-child{border-bottom:0}
+.pl .sw{width:14px;height:14px;border-radius:4px;flex:none}
+.pl .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.tag{font-size:13px;font-weight:700;padding:3px 8px;border-radius:20px;background:var(--panel2);color:var(--dim);white-space:nowrap}
+.tag.ok{background:var(--upd);color:#bff5d8}
+.tag.acc{background:var(--accd);color:var(--acc)}
+.rules{margin:0;padding-left:20px;line-height:1.45}
+.rules li{margin:4px 0}
+
+/* stock card */
+.stock .tick{font-family:var(--head);font-size:24px;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stock .px{font-family:var(--mono);font-weight:800;font-size:34px;line-height:1}
+.stock .chg{font-family:var(--mono);font-weight:700;font-size:16px}
+.spark{display:block;width:100%;height:64px;margin-top:8px}
+
+/* side toggle */
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+.side{min-height:84px;border-radius:14px;border:3px solid var(--line);background:var(--panel2);font-size:clamp(17px,5.3vw,22px);white-space:nowrap;padding:0 4px;font-family:var(--head);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.side small{font-family:var(--body);font-size:13px;color:var(--dim)}
+.side.l.sel{background:var(--up);border-color:var(--up);color:#04140b}
+.side.s.sel{background:var(--dn);border-color:var(--dn);color:#fff}
+.side.sel small{color:inherit;opacity:.8}
+.side.pas{grid-column:1/3;min-height:56px;font-size:18px}
+.side.pas.sel{background:#3a4556;border-color:#6b7a90}
+.qtyrow{display:grid;grid-template-columns:64px 1fr 64px;gap:10px;align-items:center}
+.stp{min-height:64px;border-radius:14px;background:var(--panel2);border:2px solid var(--line);font-size:30px;font-weight:700}
+.qv{text-align:center;font-family:var(--mono);font-weight:800;font-size:40px}
+.qv small{display:block;font-size:13px;color:var(--dim);font-family:var(--body);font-weight:500}
+input[type=range]{width:100%;height:44px;margin:8px 0 0;accent-color:var(--acc);touch-action:pan-y}
+.cost{display:flex;justify-content:space-between;font-family:var(--mono);font-size:17px;margin-top:6px;gap:8px;flex-wrap:wrap}
+.okbox{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--upd);color:#d4ffe7;font-weight:700;text-align:center;font-size:17px}
+.sneaky{border:2px dashed var(--acc);background:#16140a}
+
+/* big stuff */
+.huge{font-family:var(--head);font-size:clamp(56px,22vw,110px);line-height:1;color:var(--acc);text-align:center;margin:10px 0;text-shadow:0 0 30px rgba(255,210,63,.35)}
+.timer{font-family:var(--mono);font-weight:800;font-size:clamp(48px,18vw,84px);text-align:center;line-height:1}
+.timer.low{color:var(--dn)}
+.giveup{display:block;width:100%;min-height:200px;border-radius:24px;background:var(--dn);color:#fff;font-family:var(--head);font-size:clamp(40px,14vw,64px);margin-top:14px;box-shadow:0 8px 0 var(--dnd);border:0}
+.giveup:active{transform:translateY(6px);box-shadow:0 2px 0 var(--dnd)}
+.counter{font-family:var(--mono);font-weight:800;font-size:clamp(80px,30vw,140px);text-align:center;line-height:1;margin:6px 0}
+.cgrid{display:grid;grid-template-columns:1fr 2.2fr;gap:10px}
+.cbtn{min-height:120px;border-radius:20px;font-size:40px;font-family:var(--head);border:0}
+.cbtn.plus{background:var(--up);color:#04140b;box-shadow:0 6px 0 var(--upd)}
+.cbtn.minus{background:var(--panel2);border:2px solid var(--line)}
+.cbtn:active{transform:translateY(4px)}
+.vote{display:grid;gap:12px;margin-top:10px}
+.vote button{min-height:110px;border-radius:20px;font-family:var(--head);font-size:34px;border:4px solid transparent}
+.vote .fair{background:var(--upd);color:#d4ffe7}
+.vote .dump{background:var(--dnd);color:#ffd6da}
+.vote .fair.sel{background:var(--up);color:#04140b;border-color:#fff}
+.vote .dump.sel{background:var(--dn);color:#fff;border-color:#fff}
+
+.pnl{font-family:var(--mono);font-weight:800;font-size:clamp(44px,16vw,72px);text-align:center;line-height:1.05}
+.arrow{font-family:var(--mono);font-size:24px;font-weight:700;text-align:center}
+.verdict{font-family:var(--head);font-size:26px;text-align:center;color:var(--acc);margin:6px 0}
+.tr{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--line);font-size:16px}
+.tr:last-child{border-bottom:0}
+.tr .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tr .s{font-family:var(--mono);font-size:14px;font-weight:700;white-space:nowrap}
+.tr .p{font-family:var(--mono);font-weight:800;text-align:right;min-width:68px;white-space:nowrap}
+.me-row{background:rgba(255,210,63,.08);border-radius:6px}
+.place{font-family:var(--head);font-size:64px;text-align:center;color:var(--acc);line-height:1}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.wait{animation:pulse 1.4s infinite ease-in-out}
+@keyframes pulse{50%{opacity:.45}}
+.chal .t{font-family:var(--head);font-size:26px;line-height:1.1}
+.chal .goal{font-family:var(--mono);font-weight:800;font-size:44px;color:var(--acc);line-height:1.1}
+.chal .goal small{font-size:18px;color:var(--dim);margin-left:6px}
+.small{font-size:14px;color:var(--dim)}
+</style>
+</head>
+<body>
+<div id="hdr">
+  <div class="logo">БИРЖА&nbsp;КЕНТОВ</div>
+  <div class="who"><span class="nm" id="hName"></span><span class="cash" id="hCash"></span><span class="dot wait" id="hDot" title="связь"></span></div>
+</div>
+<div id="banner">ПК не подключён 🖥️❌ Жди, пока ведущий откроет игру</div>
+<div id="hint"></div>
+<main id="app"><div class="card center wait"><h2>Подключаемся…</h2></div></main>
+
+<script>
+(function(){
+'use strict';
+var C = (window.BK_CONTENT && typeof window.BK_CONTENT === 'object') ? window.BK_CONTENT : {};
+var TITLES = Object.assign({wolf:'Волк с Уолл-стрит', dumper:'Сливщик года', iron:'Железный', sucker:'Лох-инвестор'}, C.titles || {});
+
+/* ---------- storage ---------- */
+var mem = {};
+function sget(k){ try{ var v = localStorage.getItem(k); if (v != null) return v; }catch(e){} try{ var w = sessionStorage.getItem(k); if (w != null) return w; }catch(e){} return mem[k] == null ? null : mem[k]; }
+function sset(k, v){ mem[k] = v; try{ localStorage.setItem(k, v); return; }catch(e){} try{ sessionStorage.setItem(k, v); }catch(e){} }
+function rid(){ var a = 'abcdefghijkmnpqrstuvwxyz23456789', s = ''; for (var i = 0; i < 12; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
+var ID = sget('bk_id'); if (!ID) { ID = rid(); sset('bk_id', ID); }
+var savedName = sget('bk_name') || '';
+
+/* ---------- state ---------- */
+var P = null, ME = null, offset = 0, lastMsg = 0, esOpen = false, pcDown = false, gotFirst = false, joinSentAt = 0;
+var L = { key:'', side:null, qty:null, count:0, judgeVal:null, gaveUp:false, sentTrade:false, editName:false, nameDraft: savedName, vibKey:'' };
+var pending = false, dragging = false, lastHtml = '', lastScreen = '';
+
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function num(x, d){ x = Number(x); if (!isFinite(x)) x = 0; return x; }
+function fmt(x, dec){ x = num(x); var d = dec == null ? (Math.abs(x - Math.round(x)) > 1e-9 ? 1 : 0) : dec; var s = x.toFixed(d); var parts = s.split('.'); parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' '); return parts.join(','); }
+function sgn(x){ x = num(x); return (x > 0 ? '+' : x < 0 ? '−' : '') + fmt(Math.abs(x)); }
+function players(){ return (P && Array.isArray(P.players)) ? P.players : []; }
+function pl(id){ var a = players(); for (var i = 0; i < a.length; i++) if (a[i] && a[i].id === id) return a[i]; return null; }
+function pname(id){ var p = pl(id); return p ? (p.name || '???') : '???'; }
+function joined(){ return !!pl(ID); }
+function isAthlete(){ return (ME && ME.isAthlete) || (P && P.athleteId === ID); }
+function srvNow(){ return Date.now() + offset; }
+function SP(){ return P && num(P.speed) > 0 ? num(P.speed) : 1; }   // ?fast=N на ПК: игровые секунды быстрее реальных
+function prepNow(){ return !!(P && P.phase === 'perform' && P.performStart && srvNow() < num(P.performStart)); }
+function drumNow(){ return !!(P && P.phase === 'reveal' && P.revealAt && srvNow() < num(P.revealAt)); }
+function subKey(){ return prepNow() ? 'prep' : drumNow() ? 'drum' : ''; }
+function countKeys(o){ return o && typeof o === 'object' ? Object.keys(o).filter(function(k){ return o[k]; }).length : 0; }
+function vib(p){ try{ if (navigator.vibrate) navigator.vibrate(p || [90, 50, 90]); }catch(e){} }
+
+/* ---------- network ---------- */
+// отправка с повторами: Wi-Fi телефона иногда теряет запрос
+function act(data, tries){
+  if (tries == null) tries = (data && data.a === 'next') ? 1 : 6;
+  var body = JSON.stringify({ id: ID, data: data });
+  return fetch('/act', { method:'POST', headers:{'Content-Type':'application/json'}, body: body, cache:'no-store' })
+    .then(function(r){ setPc(r.status === 503); if (!r.ok) throw 0; return true; })
+    .catch(function(){
+      if (--tries > 0) return new Promise(function(res){ setTimeout(function(){ res(act(data, tries)); }, 350); });
+      esOpen = false; paintHeader(); return false;
+    });
+}
+/* часы: сервер и ПК — одна машина, берём время прямо у сервера (берём замер с наименьшей задержкой) */
+var clockOk = false, clockBest = 1e9, clockAt = 0;
+function syncClock(n){
+  if (n == null) { n = 6; clockBest = 1e9; }
+  if (n <= 0) { clockAt = Date.now(); return; }
+  var t0 = Date.now();
+  fetch('/time?_=' + t0, { cache:'no-store' }).then(function(r){ return r.json(); }).then(function(j){
+    var t1 = Date.now(), rtt = t1 - t0;
+    if (j && isFinite(j.t) && rtt < clockBest) { clockBest = rtt; offset = j.t + rtt / 2 - t1; clockOk = true; }
+    setTimeout(function(){ syncClock(n - 1); }, 120);
+  }).catch(function(){ setTimeout(function(){ syncClock(n - 1); }, 500); });
+}
+setInterval(function(){ if (Date.now() - clockAt > 20000) syncClock(); }, 5000);
+/* игру обновили на ПК → телефон сам перезагружает страницу (не посреди набора текста) */
+var myVer = null;
+function checkVer(){
+  fetch('/ver?_=' + Date.now(), { cache:'no-store' }).then(function(r){ return r.json(); }).then(function(j){
+    if (!j || !j.v) return;
+    if (myVer == null) { myVer = j.v; return; }
+    var ae = document.activeElement, typing = ae && ae.tagName === 'INPUT';
+    if (j.v !== myVer && !typing) location.reload();
+  }).catch(function(){});
+}
+checkVer(); setInterval(checkVer, 4000);
+syncClock();
+function setPc(down){ pcDown = down; paintHeader(); }
+
+var es = null;
+function connect(){
+  try{ es = new EventSource('/events?role=phone&id=' + encodeURIComponent(ID)); }catch(e){ setTimeout(connect, 2000); return; }
+  es.onopen = function(){ esOpen = true; paintHeader(); };
+  es.onerror = function(){ esOpen = false; paintHeader(); };
+  es.onmessage = function(ev){
+    var m; try{ m = JSON.parse(ev.data); }catch(e){ return; }
+    if (!m || m.type !== 'state') return;
+    esOpen = true; lastMsg = Date.now();
+    P = m.public || null; ME = m.me || null;
+    if (P && P.now && !clockOk) offset = num(P.now) - Date.now();
+    if (P) pcDown = false;
+    onState();
+  };
+}
+
+// ПК шлёт состояние раз в 2 с; тишина дольше 6 с — соединение умерло, переподключаемся
+function reconnect(){ try{ if (es) es.close(); }catch(e){} esOpen = false; paintHeader(); connect(); syncClock(); }
+setInterval(function(){ if (gotFirst && Date.now() - lastMsg > 6000) { lastMsg = Date.now(); reconnect(); } }, 2000);
+document.addEventListener('visibilitychange', function(){ if (!document.hidden && Date.now() - lastMsg > 3000) { lastMsg = Date.now(); reconnect(); } });
+function maybeJoin(){
+  if (!P) return;
+  var first = !gotFirst; gotFirst = true;
+  if (!savedName) return;
+  var now = Date.now();
+  var inGame = joined();
+  // после перезагрузки — один раз шлём join повторно; в лобби — пока нас нет в списке
+  if (first || (!inGame && P.phase === 'lobby' && now - joinSentAt > 3000)) {
+    joinSentAt = now;
+    act({ a:'join', name: savedName });
+  }
+}
+
+/* ---------- local per-round state ---------- */
+function roundKey(){ return P ? (P.round + '|' + (P.athleteId || '') + '|' + (P.challenge && P.challenge.id || '')) : ''; }
+function syncLocal(){
+  var k = roundKey();
+  if (k !== L.key) { L.key = k; L.side = null; L.qty = null; L.count = 0; L.judgeVal = null; L.gaveUp = false; L.sentTrade = false; }
+  var mt = ME && ME.myTrade;
+  if (L.side == null && mt && mt.side) { L.side = mt.side; L.qty = num(mt.qty); }
+  var mx = maxQty();
+  if (L.qty == null) L.qty = Math.max(0, Math.min(mx, Math.max(1, Math.floor(mx / 3))));
+  if (L.qty > mx) L.qty = mx;
+  if (L.qty < 0) L.qty = 0;
+}
+function maxQty(){
+  if (ME && ME.maxQty != null) return Math.max(0, Math.floor(num(ME.maxQty)));
+  var st = stockP(); var cash = ME ? num(ME.cash) : (pl(ID) ? num(pl(ID).cash) : 0);
+  return st && num(st.price) > 0 ? Math.max(0, Math.floor(cash / num(st.price))) : 0;
+}
+function stockP(){ return P ? pl(P.athleteId) : null; }
+
+/* ---------- needs-action vibration ---------- */
+function needKey(){
+  if (!P || !joined()) return '';
+  var ph = P.phase, ath = isAthlete();
+  if (ph === 'trade') return 'trade' + L.key;
+  if (ph === 'intro' && ath) return 'intro' + L.key;
+  if (ph === 'perform') return 'perform' + L.key;
+  if (ph === 'judge' && !ath) return 'judge' + L.key;
+  if (ph === 'accuse' && !ath) return 'accuse' + L.key;
+  return '';
+}
+
+function onState(){
+  maybeJoin();
+  syncLocal();
+  var nk = needKey();
+  if (nk && nk !== L.vibKey) { L.vibKey = nk; vib(); }
+  paintHeader();
+  render(false);
+}
+
+/* ---------- header ---------- */
+function paintHeader(){
+  var me = pl(ID);
+  document.getElementById('hName').textContent = me ? me.name : (savedName || 'гость');
+  var cash = !me ? null : ME && ME.cash != null ? ME.cash : me.cash;
+  if (!drumNow()) document.getElementById('hCash').textContent = cash != null ? fmt(cash, 0) + ' ₽' : '';  // во время барабанной дроби кэш не спойлерим
+  var silent = !lastMsg || Date.now() - lastMsg > 10000;
+  var dot = document.getElementById('hDot');
+  dot.className = 'dot ' + (!esOpen ? 'off' : silent ? 'wait' : 'on');
+  var b = document.getElementById('banner');
+  var showB = pcDown || (esOpen && (!P || (lastMsg && Date.now() - lastMsg > 10000)));
+  b.textContent = !esOpen && lastMsg ? 'Связь с сервером пропала… переподключаемся 📡' : 'ПК не подключён 🖥️❌ Жди, пока ведущий откроет игру';
+  b.className = (showB || (!esOpen && lastMsg && Date.now() - lastMsg > 4000)) ? 'show' : '';
+  var h = document.getElementById('hint');
+  var ht = ME && ME.hint ? String(ME.hint) : '';
+  if (h.textContent !== ht) h.textContent = ht;
+  h.className = ht && (joined() || (ME && ME.joined === false)) ? 'show' : '';
+}
+
+/* ---------- pieces ---------- */
+function spark(hist, w, h){
+  hist = (Array.isArray(hist) ? hist : []).map(function(x){ return num(x); });
+  if (hist.length < 2) hist = [hist[0] || 100, hist[0] || 100];
+  w = w || 300; h = h || 64;
+  var mn = Math.min.apply(null, hist), mx = Math.max.apply(null, hist); if (mx - mn < 1e-6) { mx += 1; mn -= 1; }
+  var pts = hist.map(function(v, i){ return (i / (hist.length - 1) * (w - 6) + 3).toFixed(1) + ',' + (h - 4 - (v - mn) / (mx - mn) * (h - 8)).toFixed(1); });
+  var up = hist[hist.length - 1] >= hist[0], col = up ? 'var(--up)' : 'var(--dn)';
+  var last = pts[pts.length - 1].split(',');
+  return '<svg class="spark" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none">' +
+    '<polyline points="3,' + (h - 1) + ' ' + pts.join(' ') + ' ' + (w - 3) + ',' + (h - 1) + '" fill="' + col + '" fill-opacity=".12" stroke="none"/>' +
+    '<polyline points="' + pts.join(' ') + '" fill="none" stroke="' + col + '" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>' +
+    '<circle cx="' + last[0] + '" cy="' + last[1] + '" r="3.5" fill="' + col + '"/></svg>';
+}
+function stockCard(p, extraCls, title){
+  if (!p) return '';
+  var hist = Array.isArray(p.history) && p.history.length ? p.history : [p.price];
+  var first = num(hist[0]) || 100, prev = hist.length > 1 ? num(hist[hist.length - 2]) : first, price = num(p.price);
+  var ch = prev ? (price - prev) / prev * 100 : 0;
+  var cls = ch > 0 ? 'up' : ch < 0 ? 'dn' : 'dim';
+  return '<div class="card stock ' + (extraCls || '') + '">' +
+    (title ? '<div class="lbl">' + title + '</div>' : '') +
+    '<div class="row"><span class="dot" style="background:' + esc(p.color || '#888') + '"></span><div class="tick grow">' + esc(p.name) + '</div></div>' +
+    '<div class="row" style="align-items:baseline;margin-top:4px"><div class="px">' + fmt(price, 1) + '</div><div class="chg ' + cls + '">' + (ch > 0 ? '▲ ' : ch < 0 ? '▼ ' : '• ') + fmt(Math.abs(ch), 1) + '%</div></div>' +
+    spark(hist) + '</div>';
+}
+function chalCard(ch, lbl){
+  if (!ch) return '';
+  return '<div class="card chal"><div class="lbl">' + (lbl || 'Испытание') + '</div>' +
+    '<div class="t">' + esc(ch.title) + '</div>' +
+    '<div class="goal">' + esc(ch.target) + '<small>' + esc(ch.unit || '') + '</small></div>' +
+    (ch.prompt ? '<div class="ag-prompt" style="font-size:22px">' + esc(ch.prompt) + '</div>' : '') +
+    (ME && ME.secret && !isAthlete() ? '<div class="okbox" style="text-align:left">🤫 Только для судей:<br>' + esc(ME.secret) + '</div>' : '') +
+    (ch.desc ? '<p class="dim">' + esc(ch.desc) + '</p>' : '') +
+    (ch.duration ? '<p class="small">⏱ На всё про всё: ' + esc(ch.duration) + ' сек</p>' : '') + '</div>';
+}
+function timerEl(cls){ return P && P.deadline ? '<div class="timer tmr ' + (cls || '') + '" data-dl="' + num(P.deadline) + '">--</div>' : ''; }
+function chips(map, lbl){
+  var ids = players().filter(function(p){ return map && map[p.id]; });
+  return '<div class="small">' + lbl + ': <b class="mono">' + ids.length + '</b></div><div class="chips">' +
+    ids.map(function(p){ return '<span class="tag ok">' + esc(p.name) + ' ✓</span>'; }).join('') + '</div>';
+}
+function isTimeKind(ch){ return ch && (ch.kind === 'time' || ch.judged === 'giveup'); }
+function sideTxt(s){ return s === 'long' ? '<span class="up">РОСТ ▲</span>' : s === 'short' ? '<span class="dn">ПАДЕНИЕ ▼</span>' : '<span class="dim">пас</span>'; }
+
+/* ---------- screens ---------- */
+function scrJoin(){
+  var inProgress = P && P.phase && P.phase !== 'lobby';
+  return '<div class="card"><h1>Заходи, кент 👋</h1>' +
+    '<p class="dim">Тут ты — акция. Тебя покупают, продают и шортят. Добро пожаловать на биржу.</p>' +
+    (inProgress ? '<p class="acc">Игра уже идёт. Если ты в ней был — введи то же имя, вернём. Иначе жди новую партию.</p>' : '') +
+    '<div class="lbl" style="margin-top:12px">Твоё погоняло</div>' +
+    '<input id="nameIn" class="inp" maxlength="16" autocomplete="off" autocapitalize="words" enterkeyhint="go" placeholder="Например, Саня" value="' + esc(L.nameDraft) + '">' +
+    '<button class="btn pri" data-a="join">Войти</button>' +
+    (joined() ? '<button class="btn ghost" data-a="cancelName">Отмена</button>' : '') + '</div>';
+}
+function scrLobby(){
+  var ps = players(), me = pl(ID);
+  var list = ps.map(function(p){
+    return '<div class="pl' + (p.id === ID ? ' me-row' : '') + '"><span class="dot ' + (p.online === false ? 'off' : 'on') + '"></span>' +
+      '<span class="sw" style="background:' + esc(p.color || '#888') + '"></span><span class="nm">' + esc(p.name) + (p.id === ID ? ' <span class="dim">(ты)</span>' : '') + '</span>' +
+      (p.ready ? '<span class="tag ok">готов</span>' : '<span class="tag">ждём</span>') + '</div>';
+  }).join('');
+  var can = ps.length >= 2;
+  return '<div class="card"><div class="lbl">Лобби · кентов на бирже: <span class="mono acc">' + ps.length + '</span></div>' + (list || '<p class="dim">Пока пусто…</p>') + '</div>' +
+    '<button class="btn ' + (me && me.ready ? 'up' : '') + '" data-a="ready">' + (me && me.ready ? '✓ Я готов' : 'Готов') + '</button>' +
+    '<button class="btn pri" data-a="start"' + (can ? '' : ' disabled') + '>Старт 🚀</button>' +
+    (can ? '' : '<p class="small center">Нужно минимум 2 игрока</p>') +
+    '<div class="card" style="margin-top:14px"><div class="lbl">Как играть</div><ol class="rules">' +
+    '<li>Каждый — <b>акция</b>. У всех 1000 ₽, акция стоит 100.</li>' +
+    '<li>Раунд: один — <b>спортсмен</b>, ему выпадает задание (смотри экран ПК).</li>' +
+    '<li>Все ставят на его акцию: <span class="up">РОСТ</span> — справится, <span class="dn">ПАДЕНИЕ</span> — облажается. Больше акций — больше выигрыш и проигрыш.</li>' +
+    '<li>Пример: РОСТ × 5 по 100, цена стала 120 → <span class="up">+100 ₽</span>; стала 80 → <span class="dn">−100 ₽</span>.</li>' +
+    '<li>Не дотянул до цели → акция <span class="dn">падает</span>. Ровно цель → без изменений. Перевыполнил → <span class="up">растёт</span>.</li>' +
+    '<li>Спортсмен может тайно ставить ПАДЕНИЕ на себя и слиться. Жмите «СЛИЛ!», если подозреваете — поймали вора → его выигрыш ваш.</li>' +
+    '<li>В конце побеждает, у кого больше денег.</li>' +
+    '</ol></div>' +
+    '<button class="btn ghost" data-a="editName">Сменить имя</button>';
+}
+function scrIntro(){
+  var ath = isAthlete(), a = stockP();
+  return '<div class="card center"><div class="lbl">Раунд <span class="mono">' + (num(P.round) || '') + (P.rounds ? ' / ' + P.rounds : '') + '</span></div>' +
+    (ath ? '<h1 class="acc">ТВОЙ ВЫХОД! 💪</h1><p>Сейчас все будут ставить на тебя. Соберись.</p>'
+         : '<div class="lbl">Спортсмен раунда</div><h1>' + esc(a ? a.name : '???') + '</h1>') + '</div>' +
+    chalCard(P.challenge) + timerEl();
+}
+function scrTrade(){
+  var ath = isAthlete(), st = stockP();
+  if (!st) return '<div class="card center wait"><h2>Ждём акцию…</h2></div>';
+  var mx = maxQty(), price = num(st.price), q = L.qty, side = L.side;
+  var mt = ME && ME.myTrade;
+  var accepted = mt && mt.side ? (mt.side === 'none' ? '✓ Ставка принята: пас' : '✓ Ставка принята: ' + (mt.side === 'long' ? 'РОСТ' : 'ПАДЕНИЕ') + ' × ' + fmt(mt.qty, 0)) : '';
+  var h = timerEl();
+  if (ath) h += '<div class="card sneaky"><h3 class="acc">Это твоя акция 🤫</h3><p>Можешь поставить на себя… или против себя. Никто не узнает… пока не уличат 😏</p></div>';
+  h += stockCard(st, '', ath ? 'Твоя акция' : 'Акция спортсмена');
+  if (P.challenge) h += '<div class="card" style="padding:10px 14px"><div class="row"><div class="grow"><b>' + esc(P.challenge.title) + '</b></div><div class="mono acc" style="font-weight:800;font-size:20px">' + esc(P.challenge.target) + ' ' + esc(P.challenge.unit || '') + '</div></div></div>';
+  h += '<div class="card"><div class="lbl">Куда пойдёт цена?</div>' +
+    '<p class="small" style="margin:4px 0 8px">РОСТ — думаешь, справится. ПАДЕНИЕ — думаешь, облажается. Деньги сейчас не списываются: после раунда получишь или потеряешь <b>разницу в цене × кол-во акций</b>.</p><div class="sides">' +
+    '<button class="side l' + (side === 'long' ? ' sel' : '') + '" data-a="side" data-v="long">РОСТ ▲<small>справится</small></button>' +
+    '<button class="side s' + (side === 'short' ? ' sel' : '') + '" data-a="side" data-v="short">ПАДЕНИЕ ▼<small>сольётся</small></button>' +
+    '<button class="side pas' + (side === 'none' ? ' sel' : '') + '" data-a="side" data-v="none">Пас — не играю</button></div>';
+  if (side === 'long' || side === 'short') {
+    h += '<div class="lbl" style="margin-top:14px">Сколько акций (макс <span class="mono">' + mx + '</span>)</div>' +
+      '<div class="qtyrow"><button class="stp" data-a="qty" data-v="-1">−</button><div class="qv" id="qv">' + q + '<small>акций</small></div><button class="stp" data-a="qty" data-v="1">+</button></div>' +
+      '<input type="range" id="qr" min="0" max="' + mx + '" step="1" value="' + q + '"' + (mx ? '' : ' disabled') + '>' +
+      '<div class="cost"><span>Сумма: <b class="acc" id="qc">' + fmt(q * price, 1) + '</b> ₽</span><span class="dim">кэш ' + fmt(ME ? ME.cash : 0, 0) + '</span></div>' +
+      '<div class="small" id="qex" style="margin-top:6px">' + exText(side, q, price) + '</div>';
+  }
+  var canSend = side === 'none' || ((side === 'long' || side === 'short') && q > 0);
+  h += '<button class="btn pri" data-a="trade"' + (canSend ? '' : ' disabled') + '>' + (mt && mt.side ? 'Изменить ставку' : 'Поставить') + '</button>';
+  if (accepted) h += '<div class="okbox">' + accepted + '<br><span style="font-weight:400;font-size:14px">отправляется сразу, можно менять до конца таймера</span></div>';
+  else if (side) h += '<div class="okbox" style="background:var(--panel2);color:var(--dim)">Отправляем ставку…</div>';
+  h += '</div>';
+  if (ath) h += '<div class="card center"><b>Сделал ставку — дуй на позицию 🏋️</b><p class="dim">К турнику / на место испытания. Скоро старт!</p></div>';
+  h += '<div class="card">' + chips(P.tradeCounts, 'Уже поставили') + '</div>';
+  return h;
+}
+/* таймеры испытания считаем от performStart (до него — 3 с подготовки «на старт») */
+function perfAttrs(ch){ return ' data-ps="' + num(P.performStart) + '" data-dur="' + num(ch.duration) + '"'; }
+function prepBlock(ch){
+  return '<div class="card center"><div class="lbl">' + esc(ch.title || '') + '</div><h1 class="acc" style="font-size:40px">НА СТАРТ!</h1>' +
+    '<div class="huge pst"' + perfAttrs(ch) + '>3</div><p class="dim">Сейчас пойдёт отсчёт</p></div>';
+}
+function scrPerform(){
+  var ch = P.challenge || {}, ath = isAthlete(), a = stockP(), prep = prepNow(), tk = isTimeKind(ch);
+  var leftEl = P.performStart && !P.paused ? '<div class="timer tleft"' + perfAttrs(ch) + '>' + num(ch.duration) + '</div>' : '';
+  if (P.game && window.BK_AUTO && !prep) {
+    var gk = ME && ME.game ? ME.game.k : P.game.k;
+    if (gk !== L.gk) { L.gk = gk; L.gin = ''; }
+    return '<div class="card center" style="padding:10px"><div class="lbl">' + (ath ? 'Твоё испытание' : 'Выступает ' + esc(a ? a.name : '???')) + '</div><h2 style="margin:0">' + esc(ch.title || '') + '</h2>' +
+      (ch.prompt ? '<div class="ag-prompt">' + esc(ch.prompt) + '</div>' : '') + '</div>' + leftEl +
+      BK_AUTO.phoneHtml(P.game, ME && ME.game, ath, esc, L.gin || '', srvNow());
+  }
+  var finish = !tk && !prep ? '<button class="btn ghost" data-a="next">Закончил ✓ (к судейству)</button>' : '';
+  if (ath) return (prep ? prepBlock(ch) : '<div class="huge">ДАВАЙ!</div>' + (tk ? '<div class="lbl center">Держишься, сек</div><div class="timer acc el"' + perfAttrs(ch) + '>0</div>' : leftEl)) +
+    chalCard(ch, 'Твоя задача') + '<p class="center dim">Все смотрят. Твоя акция в твоих руках 💪</p>' + finish;
+  var h = '<div class="card center" style="padding:10px"><div class="lbl">Выступает</div><h2 style="margin:0">' + esc(a ? a.name : '???') + '</h2>' +
+    '<div class="small">' + esc(ch.title || '') + ' · цель <b class="acc">' + esc(ch.target) + ' ' + esc(ch.unit || '') + '</b></div></div>';
+  if (prep) {
+    h += prepBlock(ch) + (tk ? (L.gaveUp ? '<div class="okbox">Зафиксировано: сдался до старта</div>' : '<button class="giveup" data-a="giveup">СДАЛСЯ!</button>') : '');
+  } else if (tk) {
+    h += '<div class="lbl center" style="margin-top:6px">Держится уже, сек</div><div class="timer acc el"' + perfAttrs(ch) + '>0</div>' +
+      '<p class="center small">до конца: <b class="mono tleft"' + perfAttrs(ch) + '>--</b> · цель ' + esc(ch.target) + ' сек</p>';
+    h += L.gaveUp ? '<div class="okbox">Зафиксировано! Ждём ПК…</div><button class="btn" data-a="giveup">Нажать ещё раз</button>'
+                  : '<button class="giveup" data-a="giveup">СДАЛСЯ!</button><p class="center small">Жми, как только кент сдался / коснулся / упал</p>';
+  }
+  if (!tk) {
+    h += (prep ? '' : leftEl) + '<div class="card center" style="margin-top:10px"><div class="lbl">Считай вслух и жми</div><div class="counter" id="cnt">' + L.count + '</div>' +
+      '<div class="cgrid"><button class="cbtn minus" data-a="cnt" data-v="-1">−1</button><button class="cbtn plus" data-a="cnt" data-v="1">+1</button></div></div>' +
+      '<p class="center small">Жми +1 на каждый повтор — число уйдёт само, вводить ничего не надо</p>' + finish;
+  }
+  return h;
+}
+function scrJudge(){
+  var ch = P.challenge || {}, ath = isAthlete();
+  if (ath) return '<div class="card center"><h2 class="wait">Судьи считают твои ' + esc(ch.unit || 'очки') + '…</h2><p>Молись, чтобы считали честно 🙏</p></div>' + timerEl() +
+    '<div class="card">' + chips(P.judgeValues, 'Уже ввели') + '</div>';
+  if (L.judgeVal == null) L.judgeVal = (ME && ME.myJudge != null) ? num(ME.myJudge) : L.count;
+  var done = ME && ME.myJudge != null;
+  return timerEl() + '<div class="card"><div class="lbl">' + (ch.unit === 'баллов' ? 'Твоя оценка: ' + esc(pname(P.athleteId)) + ' (0–10)' : 'Сколько сделал ' + esc(pname(P.athleteId)) + '?') + '</div>' +
+    '<div class="small">' + esc(ch.title || '') + ' · цель ' + esc(ch.target) + ' ' + esc(ch.unit || '') + '</div>' +
+    '<div class="qtyrow" style="margin-top:10px"><button class="stp" data-a="jv" data-v="-1">−</button>' +
+    '<input id="jIn" class="inp mono" style="text-align:center;font-size:36px;font-weight:800" type="number" inputmode="numeric" min="0" step="1" value="' + L.judgeVal + '">' +
+    '<button class="stp" data-a="jv" data-v="1">+</button></div>' +
+    '<button class="btn pri" data-a="judge">Подтвердить</button>' +
+    (done ? '<div class="okbox">✓ Принято: ' + fmt(ME.myJudge) + ' ' + esc(ch.unit || '') + ' (можно исправить)</div>' : '') + '</div>' +
+    '<div class="card">' + chips(P.judgeValues, 'Уже ввели') + '</div>';
+}
+function scrAccuse(){
+  var ath = isAthlete();
+  if (ath) return '<div class="card center"><div class="huge" style="font-size:64px">⚖️</div><h2 class="wait">Судьи решают твою судьбу…</h2><p class="dim">Сохраняй покерфейс 😐</p></div>' + timerEl() +
+    '<div class="card">' + chips(P.accuseCounts, 'Проголосовали') + '</div>';
+  var v = ME && ME.myVote;
+  return timerEl() + '<div class="card center"><h2>' + esc(pname(P.athleteId)) + ' слился специально?</h2><p class="dim">Если он шортил себя и вы его спалите — бабки ваши. Если оклевещете — платите по 50.</p></div>' +
+    '<div class="vote"><button class="fair' + (v === 'fair' ? ' sel' : '') + '" data-a="vote" data-v="fair">Честно 🤝</button>' +
+    '<button class="dump' + (v === 'dump' ? ' sel' : '') + '" data-a="vote" data-v="dump">СЛИЛ! 🚨</button></div>' +
+    (v ? '<div class="okbox">Голос учтён: ' + (v === 'dump' ? 'СЛИЛ!' : 'честно') + ' (можно передумать)</div>' : '') +
+    '<div class="card" style="margin-top:12px">' + chips(P.accuseCounts, 'Проголосовали') + '</div>';
+}
+function scrReveal(){
+  var r = P.result || {}, ath = isAthlete(), trades = Array.isArray(r.trades) ? r.trades : [];
+  if (drumNow()) return '<div class="card center"><div class="lbl">' + esc(pname(P.athleteId)) + ' · ' + esc(r.value) + ' ' + esc(r.unit || '') + ' из ' + esc(r.target) + '</div>' +
+    '<div class="huge wait">?!</div><h2>Барабанная дробь…</h2><p class="dim">Смотри на экран ПК 👀</p></div>';
+  var mine = null;
+  trades.forEach(function(t){ if (t && t.id === ID) mine = t; });
+  if (!mine && ath && r.athleteSelf) mine = r.athleteSelf;
+  var xf = Array.isArray(r.transfers) ? r.transfers : [];
+  var conf = mine && ath ? num(mine.confiscated) : 0;
+  var tpnl = mine ? num(mine.pnl) - conf : 0, xsum = 0;   // сделка (за вычетом конфискации) + компенсации/доли
+  xf.forEach(function(x){ if (!x) return; if (x.to === ID) xsum += num(x.amount); if (x.from === ID && x.why !== 'конфискация') xsum -= num(x.amount); });
+  var pnl = Math.round((tpnl + xsum) * 10) / 10;
+  var op = num(r.oldPrice), np = num(r.newPrice), ch = op ? (np - op) / op * 100 : 0;
+  var ccls = np > op ? 'up' : np < op ? 'dn' : 'dim';
+  var parts = [];
+  if (mine && mine.side && mine.side !== 'none') parts.push(sideTxt(mine.side) + ' × ' + fmt(mine.qty, 0) + ': <b class="mono">' + sgn(num(mine.pnl)) + '</b>');
+  else parts.push('ты пасовал');
+  if (conf) parts.push('<span class="dn">конфискация −' + fmt(conf) + '</span>');
+  if (xsum) parts.push((xsum > 0 ? '<span class="up">' : '<span class="dn">') + (ath ? 'компенсация ' : r.dumpCaught ? 'доля конфиската ' : 'штраф за клевету ') + sgn(xsum) + '</span>');
+  var h = '<div class="card center"><div class="lbl">Твой результат</div>' +
+    '<div class="pnl ' + (pnl > 0 ? 'up' : pnl < 0 ? 'dn' : 'dim') + '">' + sgn(pnl) + ' ₽</div>' +
+    '<div class="small">' + parts.join('<br>') + '</div></div>';
+  h += '<div class="card center"><div class="lbl">' + esc(pname(P.athleteId)) + ' · сделал <b class="acc">' + esc(r.value) + '</b> из ' + esc(r.target) + '</div>' +
+    '<div class="arrow"><span class="dim">' + fmt(op, 1) + '</span> → <span class="' + ccls + '">' + fmt(np, 1) + '</span></div>' +
+    '<div class="mono ' + ccls + '" style="font-weight:700">' + (ch > 0 ? '▲ +' : ch < 0 ? '▼ −' : '') + fmt(Math.abs(ch), 1) + '%</div>' +
+    (r.verdictText ? '<div class="verdict">' + esc(r.verdictText) + '</div>' : '') +
+    (Array.isArray(r.accusedBy) && r.accusedBy.length ? '<div class="small">Обвиняли: ' + r.accusedBy.map(function(i){ return esc(pname(i)); }).join(', ') + '</div>' : '') + '</div>';
+  var rows = trades.slice();
+  if (r.athleteSelf && !trades.some(function(t){ return t && t.id === P.athleteId; })) rows.push(Object.assign({ id: P.athleteId }, r.athleteSelf));
+  h += '<div class="card"><div class="lbl">Кто что ставил</div>' + (rows.length ? rows.map(function(t){
+    var self = t.id === P.athleteId, c = self ? num(t.confiscated) : 0, p = num(t.pnl) - c;
+    return '<div class="tr' + (t.id === ID ? ' me-row' : '') + '"><span class="n">' + esc(pname(t.id)) + (self ? '<span class="acc small" style="color:var(--acc);display:block;white-space:normal">на себя 😏' + (c ? ' · конфискация −' + fmt(c) : '') + '</span>' : '') + '</span>' +
+      '<span class="s">' + (t.side && t.side !== 'none' ? sideTxt(t.side) + ' ×' + fmt(t.qty, 0) : sideTxt('none')) + '</span>' +
+      '<span class="p ' + (p > 0 ? 'up' : p < 0 ? 'dn' : 'dim') + '">' + (t.side && t.side !== 'none' ? sgn(p) : '—') + '</span></div>';
+  }).join('') : '<p class="dim">Никто не рискнул 🐔</p>') +
+    (xf.length ? '<div class="small" style="margin-top:8px">' + xf.map(function(x){ return esc(pname(x.from)) + ' → ' + esc(pname(x.to)) + ': <b class="mono acc">' + fmt(x.amount) + '</b> (' + esc(x.why || '') + ')'; }).join('<br>') + '</div>' : '') + '</div>';
+  h += nextBtn(num(P.revealAt) + 1500);
+  return h;
+}
+/* ПК принимает «дальше» не сразу (reveal: через 1.5 с после раскрытия, news: через 2 с) — до этого кнопка неактивна */
+function nextBtn(at){ return '<button class="btn pri" data-a="next" data-at="' + at + '"' + (srvNow() < at ? ' disabled' : '') + '>Дальше ➜</button>'; }
+function scrNews(){
+  var n = P.news || {};
+  return '<div class="card center" style="border-color:var(--acc)"><div class="lbl acc">⚡ Новости рынка</div><h1>' + esc(n.title || 'Срочно!') + '</h1><p style="font-size:18px">' + esc(n.text || '') + '</p></div>' +
+    timerEl() + nextBtn(num(P.phaseStart) + 2000);
+}
+function scrFinal(){
+  var ps = players().slice().sort(function(a, b){ return num(b.cash) - num(a.cash); });
+  var place = 0; ps.forEach(function(p, i){ if (p.id === ID) place = i + 1; });
+  var win = Array.isArray(P.winnerIds) ? P.winnerIds : [];
+  var h = '<div class="card center"><div class="lbl">Торги закрыты</div>' +
+    (place ? '<div class="place">' + (place === 1 ? '🏆 ' : '') + place + '-е</div><p>место из ' + ps.length + '</p>' : '') +
+    (win.indexOf(ID) >= 0 ? '<h2 class="acc">Ты — магнат! 🤑</h2>' : place && place === ps.length ? '<h2 class="dn">Ну, бывает… 📉</h2>' : '') + '</div>';
+  h += '<div class="card"><div class="lbl">Рейтинг по кэшу</div>' + ps.map(function(p, i){
+    return '<div class="tr' + (p.id === ID ? ' me-row' : '') + '"><span class="n"><span class="mono dim">' + (i + 1) + '.</span> ' + esc(p.name) + (win.indexOf(p.id) >= 0 ? ' 👑' : '') + '</span>' +
+      '<span class="s dim">📈' + fmt(p.price, 1) + '</span><span class="p acc">' + fmt(p.cash, 0) + '</span></div>';
+  }).join('') + '</div>';
+  var tl = titlesList(ps);
+  if (tl.length) h += '<div class="card"><div class="lbl">Звания</div>' + tl.map(function(t){
+    return '<div style="padding:8px 2px;border-bottom:1px solid var(--line)"><div class="small">' + esc(t.title) + '</div><div class="' + (t.none ? 'dim' : 'acc') + '" style="font-family:var(--head);font-size:20px;overflow-wrap:anywhere">' + esc(t.name) + '</div>' +
+      (t.note ? '<div class="small">' + esc(t.note) + '</div>' : '') + '</div>';
+  }).join('') + '</div>';
+  h += '<p class="center dim">Ещё раз? Жми «Новая игра» на ПК 🔁</p>';
+  return h;
+}
+function titlesList(ps){
+  var t = P.titles, out = [];
+  function nm(x, id){ return (x && x.name) || (id ? pname(id) : '—'); }
+  if (Array.isArray(t)) t.forEach(function(x){ if (!x) return; var id = x.id || x.playerId; out.push({ title: x.title || TITLES[x.key] || x.key || '', name: nm(x, id), none: !id && !x.name, note: x.note || '' }); });
+  else if (t && typeof t === 'object') Object.keys(t).forEach(function(k){ var v = t[k]; if (v == null) return; var id = typeof v === 'object' ? (v.id || v.playerId) : v; out.push({ title: TITLES[k] || k, name: nm(typeof v === 'object' ? v : null, id), none: !id, note: (typeof v === 'object' && v.note) || '' }); });
+  if (!out.length && ps.length) {
+    out.push({ title: TITLES.wolf, name: ps[0].name });
+    if (ps.length > 1) out.push({ title: TITLES.sucker, name: ps[ps.length - 1].name });
+  }
+  return out;
+}
+
+var screenSub = '';
+function screen(){
+  screenSub = '';
+  if (!P) return ['nostate', '<div class="card center"><h2 class="wait">Ждём ПК…</h2><p class="dim">Ведущий ещё не открыл игру на компе. Как только откроет — всё появится тут.</p></div>'];
+  if (!joined() && ME && ME.joined === false && savedName && !L.editName) return ['spect', scrSpect()];
+  if (!joined() || L.editName) return ['join', scrJoin()];
+  var ph = P.phase;
+  var f = { lobby: scrLobby, intro: scrIntro, trade: scrTrade, perform: scrPerform, judge: scrJudge, accuse: scrAccuse, reveal: scrReveal, news: scrNews, final: scrFinal }[ph];
+  if (!f) return ['?', '<div class="card center wait"><h2>Минутку…</h2></div>'];
+  var sub = subKey(); screenSub = sub;   // фиксируем до f(): экраны тоже смотрят на prepNow()/drumNow()
+  return [ph + '|' + (isAthlete() ? 'a' : 'j') + '|' + L.key + '|' + sub, f()];
+}
+/* зритель: ПК не пустил (игра идёт / мест нет) — подсказка в #hint, тут таблица */
+function scrSpect(){
+  var ps = players().slice().sort(function(a, b){ return num(b.cash) - num(a.cash); });
+  return '<div class="card center"><h2>Ты зритель 🍿</h2><p class="dim">' + (P.phase === 'lobby' ? 'Мест на бирже нет (максимум 6 кентов).' : 'Партия уже идёт — в новую игру зайдёшь автоматически.') + '</p></div>' +
+    (ps.length ? '<div class="card"><div class="lbl">Котировки</div>' + ps.map(function(p){
+      return '<div class="tr"><span class="n">' + esc(p.name) + '</span><span class="s dim">📈' + fmt(p.price, 1) + '</span><span class="p acc">' + fmt(p.cash, 0) + '</span></div>'; }).join('') + '</div>' : '') +
+    '<button class="btn ghost" data-a="editName">Сменить имя</button>';
+}
+
+function render(force){
+  var app = document.getElementById('app');
+  var s = screen();
+  var ae = document.activeElement;
+  var typing = ae && ae.tagName === 'INPUT' && ae.type !== 'range' && app.contains(ae);
+  if (!force && s[0] === lastScreen && (typing || dragging)) { pending = true; return; }
+  pending = false; renderedSub = screenSub;
+  if (s[1] === lastHtml && s[0] === lastScreen) { tick(); return; }
+  var focusId = typing && s[0] === lastScreen ? ae.id : null;
+  if (s[0] !== lastScreen) window.scrollTo(0, 0);
+  lastHtml = s[1]; lastScreen = s[0];
+  app.innerHTML = s[1];
+  if (focusId) { var el = document.getElementById(focusId); if (el) el.focus(); }
+  tick();
+}
+
+/* ---------- timers ---------- */
+var renderedSub = '';
+function mmss(left){ return left >= 60 ? Math.floor(left / 60) + ':' + ('0' + left % 60).slice(-2) : String(left); }
+function setTxt(el, txt){ if (el.textContent !== txt) el.textContent = txt; }
+function tick(){
+  if (P && joined() && subKey() !== renderedSub) { render(false); if (subKey() !== renderedSub) return; }
+  var now = srvNow(), sp = SP();
+  var hs = document.querySelectorAll('[data-hide-at]'), ss = document.querySelectorAll('[data-show-at]');
+  for (var hi = 0; hi < hs.length; hi++) hs[hi].style.display = now >= num(hs[hi].getAttribute('data-hide-at')) ? 'none' : '';
+  for (var si = 0; si < ss.length; si++) ss[si].style.display = now >= num(ss[si].getAttribute('data-show-at')) ? '' : 'none';
+  var t = document.querySelectorAll('.tmr');
+  for (var i = 0; i < t.length; i++) {
+    var left = Math.max(0, Math.ceil((num(t[i].getAttribute('data-dl')) - now) * sp / 1000));
+    setTxt(t[i], mmss(left));
+    t[i].classList.toggle('low', left <= 5);
+  }
+  if (P && P.paused) return;   // пауза: секундомеры замирают
+  var q = document.querySelectorAll('[data-ps]');
+  for (var j = 0; j < q.length; j++) {
+    var e = q[j], ps = num(e.getAttribute('data-ps')), dur = num(e.getAttribute('data-dur'));
+    var held = Math.max(0, Math.min(dur, (now - ps) * sp / 1000));
+    if (e.classList.contains('pst')) setTxt(e, String(Math.max(1, Math.ceil((ps - now) * sp / 1000))));
+    else if (e.classList.contains('el')) setTxt(e, String(Math.floor(held)));
+    else if (e.classList.contains('tleft')) { var lf = Math.max(0, Math.ceil(dur - held)); setTxt(e, mmss(lf)); e.classList.toggle('low', lf <= 5); }
+  }
+  var nb = document.querySelector('[data-a="next"][data-at]');
+  if (nb) nb.disabled = now < num(nb.getAttribute('data-at'));
+}
+setInterval(function(){ tick(); paintHeader(); }, 250);
+
+/* ---------- input ---------- */
+function doJoin(){
+  var inp = document.getElementById('nameIn');
+  var n = (inp ? inp.value : L.nameDraft || '').trim().slice(0, 16);
+  if (!n) { if (inp) { inp.focus(); inp.style.borderColor = 'var(--dn)'; } return; }
+  savedName = n; L.nameDraft = n; sset('bk_name', n); L.editName = false; joinSentAt = Date.now();
+  if (inp) inp.blur();
+  act({ a:'join', name: n });
+  render(true);
+}
+function sendTrade(){
+  if (!P || P.phase !== 'trade' || !L.side) return;
+  var q = L.side === 'none' ? 0 : Math.max(0, Math.min(maxQty(), Math.floor(L.qty)));
+  if (L.side !== 'none' && q <= 0) return;
+  act({ a:'trade', side: L.side, qty: q }); L.sentTrade = true;
+}
+var tradeTimer = null;
+function autoTrade(){ clearTimeout(tradeTimer); tradeTimer = setTimeout(sendTrade, 350); }
+function exText(side, q, price){
+  var x = fmt(q * price * 0.2, 0);
+  if (!q) return '';
+  return side === 'long'
+    ? 'Акция +20% → ты <b class="up">+' + x + ' ₽</b> · акция −20% → ты <b class="dn">−' + x + ' ₽</b>'
+    : 'Акция −20% → ты <b class="up">+' + x + ' ₽</b> · акция +20% → ты <b class="dn">−' + x + ' ₽</b>';
+}
+function patchQty(){
+  var st = stockP(), price = st ? num(st.price) : 0;
+  var qe = document.getElementById('qex'); if (qe) qe.innerHTML = exText(L.side, L.qty, price);
+  var qv = document.getElementById('qv'); if (qv) qv.innerHTML = L.qty + '<small>акций</small>';
+  var qc = document.getElementById('qc'); if (qc) qc.textContent = fmt(L.qty * price, 1);
+  var qr = document.getElementById('qr'); if (qr && String(qr.value) !== String(L.qty)) qr.value = L.qty;
+  var b = document.querySelector('[data-a="trade"]'); if (b) b.disabled = !(L.side === 'none' || L.qty > 0);
+}
+document.addEventListener('click', function(ev){
+  var b = ev.target.closest('[data-a]'); if (!b || b.disabled) return;
+  var a = b.getAttribute('data-a'), v = b.getAttribute('data-v');
+  switch (a) {
+    case 'join': doJoin(); break;
+    case 'editName': L.editName = true; L.nameDraft = savedName || (pl(ID) || {}).name || ''; render(true); break;
+    case 'cancelName': L.editName = false; render(true); break;
+    case 'ready': act({ a:'ready' }); vib(30); break;
+    case 'start': act({ a:'start' }); vib(30); break;
+    case 'side': L.side = v; if (v !== 'none' && !(L.qty > 0)) L.qty = Math.min(maxQty(), Math.max(1, Math.floor(maxQty() / 3))); render(true); autoTrade(); break;
+    case 'qty': L.qty = Math.max(0, Math.min(maxQty(), L.qty + num(v))); patchQty(); autoTrade(); break;
+    case 'trade': sendTrade(); vib(40); break;
+    case 'cnt': L.count = Math.max(0, L.count + num(v)); L.judgeVal = null; var c = document.getElementById('cnt'); if (c) c.textContent = L.count; vib(15);
+      clearTimeout(L.cntT); L.cntT = setTimeout(function(){ act({ a:'judge', value: L.count }); }, 300); break;
+    case 'giveup': act({ a:'giveup' }); L.gaveUp = true; vib(120); render(true); break;
+    case 'jv': var ji = document.getElementById('jIn'); L.judgeVal = Math.max(0, Math.round(num(ji ? ji.value : L.judgeVal) + num(v))); if (ji) ji.value = L.judgeVal; break;
+    case 'judge':
+      var jn = document.getElementById('jIn'); var val = Math.max(0, Math.round(num(jn ? jn.value : L.judgeVal)));
+      L.judgeVal = val; if (jn) jn.blur(); act({ a:'judge', value: val }); vib(40); render(true); break;
+    case 'vote': act({ a:'accuse', vote: v }); vib(40); break;
+    case 'next': act({ a:'next' }); vib(20); break;
+    case 'g': act({ a:'g', op: b.getAttribute('data-op'), v: v, k: num(b.getAttribute('data-k')) }); b.disabled = true; setTimeout(function(){ b.disabled = false; }, 2500); vib(30); break;
+    case 'gx': var gr = BK_AUTO.phoneEvent(b, { now: srvNow(), P: P, ME: ME }); if (gr) { act(gr); vib(30); } render(true); break;
+    case 'gk':
+      if (v === 'del') L.gin = (L.gin || '').slice(0, -1);
+      else if (v === 'ok') { if (L.gin) { act({ a:'g', op:'answer', v: L.gin, k: num(b.getAttribute('data-k')) }); b.disabled = true; setTimeout(function(){ b.disabled = false; }, 2500); vib(40); } }
+      else if ((L.gin || '').length < 16) L.gin = (L.gin || '') + v;
+      var gi = document.getElementById('gin'); if (gi) gi.textContent = L.gin || '\u00a0'; vib(10); break;
+  }
+});
+document.addEventListener('input', function(ev){
+  var t = ev.target;
+  if (t.id === 'qr') { L.qty = Math.floor(num(t.value)); patchQty(); autoTrade(); }
+  else if (t.id === 'nameIn') { L.nameDraft = t.value; t.style.borderColor = ''; }
+  else if (t.id === 'jIn') { L.judgeVal = Math.max(0, Math.round(num(t.value))); }
+});
+document.addEventListener('keydown', function(ev){
+  if (ev.key !== 'Enter') return;
+  if (ev.target.id === 'nameIn') { ev.preventDefault(); doJoin(); }
+  else if (ev.target.id === 'jIn') { ev.preventDefault(); var b = document.querySelector('[data-a="judge"]'); if (b) b.click(); }
+});
+document.addEventListener('pointerdown', function(ev){ if (ev.target.id === 'qr') dragging = true; });
+function endDrag(){ if (dragging) { dragging = false; if (pending) render(false); } }
+document.addEventListener('pointerdown', function(ev){
+  if (!window.BK_AUTO || !ev.target.closest || !ev.target.closest('[data-a="gtap"]')) return;
+  ev.preventDefault(); var tr = BK_AUTO.phoneTap({ now: srvNow(), P: P }); if (tr) act(tr, 1); vib(8);
+});
+setInterval(function(){ if (window.BK_AUTO && P) { var r = BK_AUTO.phoneFlush({ now: srvNow(), P: P }); if (r) act(r, 2); } }, 500);
+document.addEventListener('pointerup', endDrag); document.addEventListener('pointercancel', endDrag);
+document.addEventListener('focusout', function(){ setTimeout(function(){ if (pending) render(false); }, 0); });
+
+paintHeader();
+connect();
+})();
+</script>
+</body>
+</html>

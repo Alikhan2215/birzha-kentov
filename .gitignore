@@ -1,0 +1,4 @@
+web_prev/
+web_next/
+__pycache__/
+*.pyc
